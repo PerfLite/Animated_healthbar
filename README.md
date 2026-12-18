@@ -1,6 +1,6 @@
 <div align="center">
 
-# Animated Health Bar
+<img src="assets/banner.svg" alt="Animated Health Bar" width="100%">
 
 <p>
   <a href="#english">🇬🇧 English</a> ·
@@ -8,17 +8,13 @@
 </p>
 
 <p>
-  <img src="https://img.shields.io/github/v/release/PerfLite/Animated_healthbar?style=flat-square" alt="release">
   <img src="https://img.shields.io/github/license/PerfLite/Animated_healthbar?style=flat-square" alt="license">
   <img src="https://img.shields.io/github/languages/top/PerfLite/Animated_healthbar?style=flat-square" alt="language">
   <img src="https://img.shields.io/github/stars/PerfLite/Animated_healthbar?style=flat-square" alt="stars">
-  <img src="https://img.shields.io/github/downloads/PerfLite/Animated_healthbar/total?style=flat-square" alt="downloads">
 </p>
 
 <p>
-  <a href="https://modrinth.com/mod/animated-health-bar"><b>🟢 Modrinth</b></a> ·
-  <a href="https://github.com/PerfLite/Animated_healthbar/releases/latest"><b>⬇️ Download / Скачать</b></a> ·
-  <a href="https://github.com/PerfLite/Animated_healthbar/releases">📦 All releases / Все релизы</a>
+  <a href="https://modrinth.com/mod/animated-health-bar"><b>🟢 Modrinth</b></a>
 </p>
 
 </div>
@@ -27,10 +23,7 @@
 
 | File / Файл | Description / Описание | Link / Ссылка |
 |---|---|---|
-| `animatedhealthbar-1.3.0.jar` | Animated Health Bar mod for Minecraft `1.21.1` (NeoForge) · Мод Animated Health Bar для Minecraft `1.21.1` (NeoForge) | [Modrinth](https://modrinth.com/mod/animated-health-bar) · [GitHub](https://github.com/PerfLite/Animated_healthbar/releases/latest) |
-
-> Older versions and changelogs: [Releases](https://github.com/PerfLite/Animated_healthbar/releases) ·
-> Старые версии и список изменений: [Релизы](https://github.com/PerfLite/Animated_healthbar/releases)
+| `animatedhealthbar-1.3.0.jar` | Animated Health Bar mod for Minecraft `1.21.1` (NeoForge) · Мод Animated Health Bar для Minecraft `1.21.1` (NeoForge) | [Modrinth](https://modrinth.com/mod/animated-health-bar) |
 
 ---
 
