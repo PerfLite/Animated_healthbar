@@ -1,29 +1,38 @@
 package com.animatedhealthbar.renderer;
 
 import com.animatedhealthbar.animatedhealthbarneo;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Items;
 
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+
 /**
- * Общие утилиты для всех рендереров HUD.
+ * Shared utilities for all HUD renderers.
  */
 public class HudHelper {
 
-    // Анимация бегущих точек (общая для HP и Hunger)
-    public static final int BAR_DOTS_TEXTURE_WIDTH = 160;
-    public static final int DOT_LOOP_WIDTH = 80;
+    // Running dots animation (shared between HP and Hunger)
+    private static final int DOT_LOOP_SPAN = 64;
     public static float dotOffset = 0f;
     public static long lastUpdateTime = 0;
 
-    // === Override позиции из редактора ===
+    // === Editor position overrides ===
     public static int overrideHpX = Integer.MIN_VALUE, overrideHpY = Integer.MIN_VALUE;
     public static int overrideHungerX = Integer.MIN_VALUE, overrideHungerY = Integer.MIN_VALUE;
     public static int overrideOxygenX = Integer.MIN_VALUE, overrideOxygenY = Integer.MIN_VALUE;
     public static int overrideMountX = Integer.MIN_VALUE, overrideMountY = Integer.MIN_VALUE;
 
-    // === Базовые позиции полосок (единый источник для рендереров и редактора) ===
+    // === Default bar positions (single source of truth for renderers and editor) ===
     public static int defaultHpX(int screenWidth)                    { return screenWidth / 2 - 91; }
     public static int defaultHpY(int screenHeight)                   { return screenHeight - 39; }
     public static int defaultHungerX(int screenWidth, int barWidth)  { return screenWidth / 2 + 91 - barWidth; }
@@ -41,8 +50,8 @@ public class HudHelper {
     }
 
     public static void updateAnimation(float delta) {
-        dotOffset -= delta * 8f;
-        if (dotOffset < 0) dotOffset += DOT_LOOP_WIDTH;
+        dotOffset -= delta * 3.5f;
+        if (dotOffset < 0) dotOffset += DOT_LOOP_SPAN;
     }
 
     public static ResourceLocation texture(String name) {
@@ -51,33 +60,98 @@ public class HudHelper {
     }
 
     // =========================================================================
-    //  Рисование полосок (ванильный GuiGraphics)
+    //  Bar drawing (3-slice rounded textures)
     // =========================================================================
 
+    private static final int ROUNDED_BG_PADDING = 1;
+    private static final int ROUNDED_MIN_CAP_PX = 2;
+    private static final int ROUNDED_MIN_FILL_WIDTH = 2;
+    private static final float ROUNDED_CAP_HEIGHT_RATIO = 0.5f;
+    private static final float ROUNDED_CAP_UV_HEIGHT_RATIO = 0.5f;
+
+    private static final Map<ResourceLocation, int[]> TEXTURE_SIZE_CACHE = new HashMap<>();
+    private static final Set<ResourceLocation> LINEAR_FILTER_ENABLED = new HashSet<>();
+
+    private static void ensureLinearFilter(ResourceLocation tex) {
+        if (LINEAR_FILTER_ENABLED.contains(tex)) return;
+        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(tex);
+        texture.setFilter(true, false);
+        LINEAR_FILTER_ENABLED.add(tex);
+    }
+
+    private static int[] getTextureSize(ResourceLocation tex) {
+        int[] cached = TEXTURE_SIZE_CACHE.get(tex);
+        if (cached != null) return cached;
+
+        Minecraft mc = Minecraft.getInstance();
+        try (InputStream stream = mc.getResourceManager().open(tex);
+             NativeImage image = NativeImage.read(stream)) {
+            int[] size = new int[]{image.getWidth(), image.getHeight()};
+            TEXTURE_SIZE_CACHE.put(tex, size);
+            return size;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    public static void clearTextureCache() {
+        TEXTURE_SIZE_CACHE.clear();
+        LINEAR_FILTER_ENABLED.clear();
+    }
+
     /**
-     * Рисует фон полоски с мягкой внешней тенью и чёткой тёмной рамкой.
+     * Draws a rounded texture using 3-slice (left cap + middle + right cap).
+     * Texture and cap sizes are read dynamically to support resource packs.
+     */
+    private static void blitThreeSlice(GuiGraphics graphics, ResourceLocation tex,
+                                       int x, int y, int width, int height) {
+        if (width <= 0 || height <= 0) return;
+        int[] size = getTextureSize(tex);
+        if (size == null || size[0] <= 0 || size[1] <= 0) return;
+
+        ensureLinearFilter(tex);
+
+        int texW = size[0];
+        int texH = size[1];
+        int capUV = Math.min(texW / 3, Math.max(1, Math.round(texH * ROUNDED_CAP_UV_HEIGHT_RATIO)));
+        int midUV = texW - capUV * 2;
+
+        int capW = Math.min(Math.max(ROUNDED_MIN_CAP_PX, Math.round(height * ROUNDED_CAP_HEIGHT_RATIO)), width / 2);
+        int midW = width - capW * 2;
+
+        // Left cap
+        graphics.blit(tex, x, y, capW, height,
+                0f, 0f, capUV, texH, texW, texH);
+        // Middle
+        if (midW > 0 && midUV > 0) {
+            graphics.blit(tex, x + capW, y, midW, height,
+                    (float) capUV, 0f, midUV, texH, texW, texH);
+        }
+        // Right cap
+        graphics.blit(tex, x + capW + midW, y, capW, height,
+                (float) (texW - capUV), 0f, capUV, texH, texW, texH);
+    }
+
+    /**
+     * Draws the bar background with rounded corners, dark border, and soft shadow.
      */
     public static void drawBarBackground(GuiGraphics graphics, float x, float y, float width, float height) {
-        int ix = Math.round(x);
-        int iy = Math.round(y);
-        int iw = Math.round(width);
-        int ih = Math.round(height);
-        // Мягкий внешний контур (без острых углов)
-        graphics.fill(ix - 1, iy - 2, ix + iw + 1, iy - 1, 0x33000000);
-        graphics.fill(ix - 1, iy + ih + 1, ix + iw + 1, iy + ih + 2, 0x33000000);
-        graphics.fill(ix - 2, iy - 1, ix - 1, iy + ih + 1, 0x33000000);
-        graphics.fill(ix + iw + 1, iy - 1, ix + iw + 2, iy + ih + 1, 0x33000000);
-        // Основная рамка
-        graphics.fill(ix - 1, iy - 1, ix + iw + 1, iy + ih + 1, 0xCC181818);
-        // Фон внутри полоски
-        graphics.fill(ix, iy, ix + iw, iy + ih, 0xAA1E1E1E);
+        int ix = Math.round(x) - ROUNDED_BG_PADDING;
+        int iy = Math.round(y) - ROUNDED_BG_PADDING;
+        int iw = Math.round(width) + ROUNDED_BG_PADDING * 2;
+        int ih = Math.round(height) + ROUNDED_BG_PADDING * 2;
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        blitThreeSlice(graphics, BAR_BG_ROUNDED, ix, iy, iw, ih);
+        RenderSystem.disableBlend();
     }
 
     public static final float COMPACT_TEXT_SCALE = 0.75f;
 
     /**
-     * Рисует заполнение полоски слева направо (HP, голод, кислород, маунт)
-     * с верхним бликом и тонкой нижней кромкой.
+     * Draws a rounded glossy bar fill from left to right,
+     * tinting the white texture via shaderColor.
      */
     public static void drawBarFill(GuiGraphics graphics,
                                     float x, float y, float width, float height,
@@ -85,32 +159,71 @@ public class HudHelper {
         if (percent <= 0f) return;
         int ix = Math.round(x);
         int iy = Math.round(y);
-        int fillW = Math.max(1, Math.round(width * Mth.clamp(percent, 0f, 1f)));
+        int fillW = Math.max(ROUNDED_MIN_FILL_WIDTH, Math.round(width * Mth.clamp(percent, 0f, 1f)));
         int ih = Math.round(height);
-        graphics.fill(ix, iy, ix + fillW, iy + ih, fillColor);
-        if (ih >= 3) {
-            // Верхний глянцевый блик
-            graphics.fill(ix, iy, ix + fillW, iy + 1, 0x66FFFFFF);
-            // Тонкая светлая кромка снизу
-            graphics.fill(ix, iy + ih - 1, ix + fillW, iy + ih, 0x33FFFFFF);
-        }
+        float a = ((fillColor >>> 24) & 0xFF) / 255f;
+        float r = ((fillColor >>> 16) & 0xFF) / 255f;
+        float g = ((fillColor >>> 8) & 0xFF) / 255f;
+        float b = (fillColor & 0xFF) / 255f;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(r, g, b, a);
+        blitThreeSlice(graphics, BAR_FILL_ROUNDED, ix, iy, fillW, ih);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.disableBlend();
     }
 
+    private static final int DOTS_INSET_PX = 2;
+    private static final float[][] DOT_PATTERN = {
+        // {x offset (0..DOT_LOOP_SPAN), normalized y (0..1), diameter ratio (of height), alpha (0..1)}
+        {6f,  0.34f, 0.24f, 0.72f},
+        {22f, 0.66f, 0.20f, 0.50f},
+        {39f, 0.30f, 0.22f, 0.64f},
+        {54f, 0.60f, 0.19f, 0.52f},
+    };
+
     /**
-     * Рисует анимацию бегущих точек поверх заполнения.
-     * Использует bar_dots.png — только точки на прозрачном фоне.
+     * Draws smooth circular animated sparkle dots over the bar fill using bilinear-filtered dot_circle.png.
      */
     public static void drawBarDots(GuiGraphics graphics,
                                     int x, int y, int filledWidth, int height) {
-        if (filledWidth <= 0) return;
-        blitPositioned(graphics, BAR_DOTS, x, y,
-                (int) dotOffset, 0,
-                filledWidth, height,
-                BAR_DOTS_TEXTURE_WIDTH, height);
+        int innerW = filledWidth - DOTS_INSET_PX * 2;
+        if (innerW <= 0 || height < 2) return;
+
+        int[] size = getTextureSize(DOT_CIRCLE);
+        if (size == null || size[0] <= 0 || size[1] <= 0) return;
+        ensureLinearFilter(DOT_CIRCLE);
+
+        int texW = size[0];
+        int texH = size[1];
+        float minX = x + DOTS_INSET_PX;
+        float maxX = minX + innerW;
+        float scroll = ((dotOffset % DOT_LOOP_SPAN) + DOT_LOOP_SPAN) % DOT_LOOP_SPAN;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        for (float base = -DOT_LOOP_SPAN; base < innerW + DOT_LOOP_SPAN; base += DOT_LOOP_SPAN) {
+            for (float[] dot : DOT_PATTERN) {
+                float dSize = Math.max(1.2f, height * dot[2]);
+                float dx = minX + base + dot[0] - scroll - dSize / 2f;
+                if (dx < minX || dx + dSize > maxX) continue;
+                float dy = y + dot[1] * (height - dSize);
+
+                RenderSystem.setShaderColor(1f, 1f, 1f, dot[3]);
+                graphics.pose().pushPose();
+                graphics.pose().translate(dx, dy, 0f);
+                graphics.pose().scale(dSize / texW, dSize / texH, 1f);
+                graphics.blit(DOT_CIRCLE, 0, 0, 0f, 0f, texW, texH, texW, texH);
+                graphics.pose().popPose();
+            }
+        }
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.disableBlend();
     }
 
     /**
-     * Рисует красную вспышку поверх полоски (критическое HP).
+     * Draws a rounded red flash overlay over the bar (critical HP).
      */
     public static void drawFlashOverlay(GuiGraphics graphics,
                                          float x, float y, float width, float height,
@@ -120,13 +233,17 @@ public class HudHelper {
         int iy = Math.round(y);
         int iw = Math.round(width);
         int ih = Math.round(height);
-        int a = Mth.clamp(Math.round(alpha * 255f), 0, 255);
-        graphics.fill(ix, iy, ix + iw, iy + ih, (a << 24) | 0xFF0000);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1f, 0f, 0f, Mth.clamp(alpha, 0f, 1f));
+        blitThreeSlice(graphics, BAR_FILL_ROUNDED, ix, iy, iw, ih);
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.disableBlend();
     }
 
     /**
-     * Рисует иконку стейка через ванильный GuiGraphics.renderItem.
-     * size=8 — оригинальный размер.
+     * Draws the steak icon using vanilla GuiGraphics.renderItem.
+     * size=8 matches the original size.
      */
     public static void drawSteakIcon(GuiGraphics graphics, float x, float y, float size) {
         float scale = size / 16f;
@@ -138,7 +255,7 @@ public class HudHelper {
     }
 
     /**
-     * Линейная интерполяция двух ARGB-цветов.
+     * Linearly interpolates two ARGB colors.
      */
     public static int lerpColor(int from, int to, float t) {
         float clamped = Mth.clamp(t, 0f, 1f);
@@ -150,7 +267,7 @@ public class HudHelper {
     }
 
     // =========================================================================
-    //  Сглаживание
+    //  Smoothing
     // =========================================================================
 
     public static float smoothHealth(float display, float target, float delta, float speed) {
@@ -160,7 +277,7 @@ public class HudHelper {
     }
 
     // =========================================================================
-    //  Blit-хелперы
+    //  Blit helpers
     // =========================================================================
 
     public static void blitPositioned(GuiGraphics graphics,
@@ -182,14 +299,7 @@ public class HudHelper {
                 width, height, textureWidth, textureHeight);
     }
 
-    public static final ResourceLocation BAR_DOTS      = texture("bar_dots");   // только точки, прозрачный фон
-    public static final ResourceLocation BAR_BG         = texture("bar_bg");
-    public static final ResourceLocation BAR_RED        = texture("bar_fill_red");
-    public static final ResourceLocation BAR_ORANGE     = texture("bar_fill_orange");
-    public static final ResourceLocation BAR_POISON     = texture("bar_fill_poison");
-    public static final ResourceLocation BAR_WITHER     = texture("bar_fill_wither");
-    public static final ResourceLocation BAR_FREEZE     = texture("bar_fill_freeze");
-    public static final ResourceLocation BAR_FIRE       = texture("bar_fill_fire");
-    public static final ResourceLocation BAR_REGEN      = texture("bar_fill_regen");
-    public static final ResourceLocation BAR_ABSORPTION = texture("bar_fill_absorption");
+    public static final ResourceLocation BAR_BG_ROUNDED   = texture("bar_bg_rounded");
+    public static final ResourceLocation BAR_FILL_ROUNDED = texture("bar_fill_rounded");
+    public static final ResourceLocation DOT_CIRCLE       = texture("dot_circle");
 }
