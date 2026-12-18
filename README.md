@@ -125,4 +125,4 @@ A NeoForge mod for Minecraft `1.21.1` that replaces vanilla health, hunger, oxyg
 
 ## License / Лицензия
 
-All Rights Reserved
+MIT
