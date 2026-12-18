@@ -6,6 +6,8 @@ bin/
 obj/
 Debug/
 Release/
+run/
+.gradle/
 
 # Временные файлы
 *.tmp
@@ -19,7 +21,11 @@ Release/
 .vscode/
 .settings/
 *.iml
+.kiro/
 
 # OS мусор
 .DS_Store
 Thumbs.db
+
+# Внешний исходник для справки
+LDLib2-1.21 Исходник! Ничего не трогать!/

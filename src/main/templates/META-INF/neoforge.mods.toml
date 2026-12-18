@@ -1,26 +1,26 @@
 modLoader = "javafml"
-loaderVersion = "[4,)"
+loaderVersion = "${loader_version_range}"
 license = "MIT"
 
 [[mods]]
-modId = "animatedhealthbar"
-version = "1.0"
-displayName = "Animated Health Bar"
+modId = "${mod_id}"
+version = "${mod_version}"
+displayName = "${mod_name}"
 logoFile = "icon.png"
 description = '''
 Smooth animated health and hunger bars with potion effect colors.
 '''
 
-[[dependencies.animatedhealthbar]]
+[[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"
-versionRange = "[21.1,)"
+versionRange = "[${neo_version},)"
 ordering = "NONE"
 side = "BOTH"
 
-[[dependencies.animatedhealthbar]]
+[[dependencies.${mod_id}]]
 modId = "minecraft"
 type = "required"
-versionRange = "[1.21.1,)"
+versionRange = "${minecraft_version_range}"
 ordering = "NONE"
 side = "BOTH"

@@ -4,21 +4,26 @@ import com.animatedhealthbar.HudConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Items;
 
 public class OxygenBarRenderer {
 
     private static float displayAir = -1f;
     private static long lastTime = 0;
 
-    private static final int BAR_WIDTH  = 80;
-    private static final int BAR_HEIGHT = 6;
+    private static final ResourceLocation VANILLA_AIR_BUBBLE = ResourceLocation.parse("hud/air");
+
+    // Цвет кислородной полоски — голубой
+    private static final int BAR_COLOR = 0xFF55EEFF;
 
     public static void render(GuiGraphics graphics, Player player) {
         Minecraft mc = Minecraft.getInstance();
         if (!HudConfig.OXYGEN_ENABLED.get()) return;
+
+        int barWidth  = HudConfig.BAR_WIDTH.get();
+        int barHeight = HudConfig.BAR_HEIGHT.get();
 
         int maxAir     = player.getMaxAirSupply();
         int currentAir = Math.max(0, player.getAirSupply());
@@ -29,48 +34,50 @@ public class OxygenBarRenderer {
 
         if (displayAir < 0) displayAir = currentAir;
 
-        long now = System.currentTimeMillis();
+        long now   = System.currentTimeMillis();
         float delta = Mth.clamp((now - lastTime) / 1000f, 0.016f, 0.1f);
         lastTime = now;
 
-        float smoothFactor = 1f - (float) Math.exp(-delta * 3.0f);
-        displayAir = Mth.lerp(smoothFactor, displayAir, currentAir);
+        displayAir = HudHelper.smoothHealth(displayAir, currentAir, delta, 3f);
         displayAir = Mth.clamp(displayAir, 0, maxAir);
 
+        // Позиция
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
-
-        // Кислород — над полоской голода (голод на sh-39, кислород на sh-59 = на 20px выше)
-        int x = sw / 2 + 91 - BAR_WIDTH + HudConfig.OXYGEN_X_OFFSET.get();
-        int y = sh - 59 + HudConfig.OXYGEN_Y_OFFSET.get();
-
-        graphics.fill(x - 1, y - 1, x + BAR_WIDTH + 1, y + BAR_HEIGHT + 1, 0x55000000);
-        graphics.blit(HudHelper.BAR_BG, x, y, 0, 0, BAR_WIDTH, BAR_HEIGHT, BAR_WIDTH, BAR_HEIGHT);
-
-        float percent = displayAir / (float) maxAir;
-        int filled = Math.round(BAR_WIDTH * percent);
-        if (filled > 0) {
-            graphics.blit(HudHelper.BAR_FREEZE, x, y,
-                    (int) HudHelper.dotOffset, 0, filled, BAR_HEIGHT, 160, BAR_HEIGHT);
+        float x, y;
+        if (HudHelper.overrideOxygenX != Integer.MIN_VALUE) {
+            x = HudHelper.overrideOxygenX;
+            y = HudHelper.overrideOxygenY;
+        } else {
+            x = HudHelper.defaultOxygenX(sw, barWidth) + HudConfig.OXYGEN_X_OFFSET.get();
+            y = HudHelper.defaultOxygenY(sh) + HudConfig.OXYGEN_Y_OFFSET.get();
         }
 
+        HudHelper.drawBarBackground(graphics, x, y, barWidth, barHeight);
+
+        float percent = displayAir / (float) maxAir;
+        HudHelper.drawBarFill(graphics, x, y, barWidth, barHeight, BAR_COLOR, percent);
+
+        // Текст
         if (HudConfig.OXYGEN_TEXT_ENABLED.get()) {
             int bubbles = (int) Math.ceil(displayAir / (maxAir / 10f));
             bubbles = Mth.clamp(bubbles, 0, 10);
             String left  = String.valueOf(bubbles);
             String right = "10";
-            int iconSize = 8, gap = 2;
+            int iconSize = 7, gap = 2;
+            float s = HudHelper.COMPACT_TEXT_SCALE;
             int totalW = mc.font.width(left) + gap + iconSize + gap + mc.font.width(right);
-            int startX = x + (BAR_WIDTH - totalW) / 2;
-            int textY  = y - 9;
-            graphics.drawString(mc.font, Component.literal(left), startX, textY, 0xFF55FFFF);
-            int iconX = startX + mc.font.width(left) + gap;
+            float startX = x + (barWidth - totalW * s) / 2f;
+            float textY  = y - mc.font.lineHeight * s - 2f;
+
             graphics.pose().pushPose();
-            graphics.pose().translate(iconX, textY - 1, 0);
-            graphics.pose().scale(0.5f, 0.5f, 1f);
-            graphics.renderItem(Items.WATER_BUCKET.getDefaultInstance(), 0, 0);
+            graphics.pose().translate(startX, textY, 0);
+            graphics.pose().scale(s, s, 1f);
+            graphics.drawString(mc.font, Component.literal(left), 0, 0, 0xFF55FFFF, true);
+            int iconX = mc.font.width(left) + gap;
+            graphics.blitSprite(VANILLA_AIR_BUBBLE, iconX, 0, 0, 7, 7);
+            graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, 0, 0xFF55FFFF, true);
             graphics.pose().popPose();
-            graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, textY, 0xFF55FFFF);
         }
     }
 }

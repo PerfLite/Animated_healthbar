@@ -3,7 +3,7 @@
   "key.categories.animatedhealthbar": "Animated Health Bar",
 
   "gui.animatedhealthbar.hud_editor": "Редактор HUD",
-  "gui.animatedhealthbar.drag_hint": "Перетащи иконки брони мышью | Скролл — размер",
+  "gui.animatedhealthbar.drag_hint": "Перетащи любую полоску или броню | Скролл — размер брони",
   "gui.animatedhealthbar.toggles_header": "Переключатели:",
   "gui.animatedhealthbar.size": "Размер: %s пкс",
   "gui.animatedhealthbar.size_decrease": "Уменьшить",
@@ -17,5 +17,17 @@
   "gui.animatedhealthbar.toggle_hunger": "Полоска голода",
   "gui.animatedhealthbar.toggle_hunger_text": "Числа голода",
   "gui.animatedhealthbar.toggle_armor": "Иконки брони",
-  "gui.animatedhealthbar.toggle_armor_vertical": "Броня вертикально"
+  "gui.animatedhealthbar.toggle_armor_vertical": "Броня вертикально",
+  "gui.animatedhealthbar.toggle_toughness": "Полоска твёрдости",
+  "gui.animatedhealthbar.toggle_toughness_text": "Число твёрдости",
+  "gui.animatedhealthbar.toggle_mount": "Полоска HP маунта",
+  "gui.animatedhealthbar.toggle_mount_text": "Числа HP маунта",
+  "gui.animatedhealthbar.bar_width": "Ширина полосок",
+  "gui.animatedhealthbar.bar_height": "Высота полосок",
+  "gui.animatedhealthbar.state_on": "§a[ВКЛ]§r",
+  "gui.animatedhealthbar.state_off": "§c[ВЫКЛ]§r",
+  "gui.animatedhealthbar.label_hp": "HP",
+  "gui.animatedhealthbar.label_food": "Голод",
+  "gui.animatedhealthbar.label_oxygen": "O2",
+  "gui.animatedhealthbar.label_mount": "Маунт"
 }

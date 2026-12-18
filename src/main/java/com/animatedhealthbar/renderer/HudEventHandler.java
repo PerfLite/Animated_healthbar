@@ -1,6 +1,8 @@
 package com.animatedhealthbar.renderer;
 
 import com.animatedhealthbar.HudConfig;
+import com.animatedhealthbar.animatedhealthbarneo;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -10,22 +12,23 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 
-@EventBusSubscriber(modid = "animatedhealthbar", value = Dist.CLIENT)
+@EventBusSubscriber(modid = animatedhealthbarneo.MODID, value = Dist.CLIENT)
 public class HudEventHandler {
 
     // Ванильные слои
-    private static final ResourceLocation HEALTH = ResourceLocation.parse("minecraft:player_health");
-    private static final ResourceLocation FOOD   = ResourceLocation.parse("minecraft:food_level");
-    private static final ResourceLocation ARMOR  = ResourceLocation.parse("minecraft:armor_level");
-    private static final ResourceLocation AIR    = ResourceLocation.parse("minecraft:air_level");
+    private static final ResourceLocation HEALTH         = ResourceLocation.parse("minecraft:player_health");
+    private static final ResourceLocation FOOD           = ResourceLocation.parse("minecraft:food_level");
+    private static final ResourceLocation ARMOR          = ResourceLocation.parse("minecraft:armor_level");
+    private static final ResourceLocation AIR            = ResourceLocation.parse("minecraft:air_level");
+    private static final ResourceLocation VEHICLE_HEALTH = ResourceLocation.parse("minecraft:vehicle_health");
 
-    // AppleSkin слои (отменяем их все — наш рендер показывает всё сам)
-    private static final ResourceLocation APPLESKIN_HEALTH_OFFSET = ResourceLocation.parse("appleskin:health_offset");
-    private static final ResourceLocation APPLESKIN_FOOD_OFFSET   = ResourceLocation.parse("appleskin:food_offset");
+    // AppleSkin слои
+    private static final ResourceLocation APPLESKIN_HEALTH_OFFSET   = ResourceLocation.parse("appleskin:health_offset");
+    private static final ResourceLocation APPLESKIN_FOOD_OFFSET     = ResourceLocation.parse("appleskin:food_offset");
     private static final ResourceLocation APPLESKIN_HEALTH_RESTORED = ResourceLocation.parse("appleskin:health_restored");
     private static final ResourceLocation APPLESKIN_HUNGER_RESTORED = ResourceLocation.parse("appleskin:hunger_restored");
-    private static final ResourceLocation APPLESKIN_SATURATION    = ResourceLocation.parse("appleskin:saturation_level");
-    private static final ResourceLocation APPLESKIN_EXHAUSTION    = ResourceLocation.parse("appleskin:exhaustion_level");
+    private static final ResourceLocation APPLESKIN_SATURATION      = ResourceLocation.parse("appleskin:saturation_level");
+    private static final ResourceLocation APPLESKIN_EXHAUSTION      = ResourceLocation.parse("appleskin:exhaustion_level");
 
     private static long lastAnimTime = 0;
 
@@ -35,58 +38,116 @@ public class HudEventHandler {
         if (mc.player == null || mc.options.hideGui) return;
         if (mc.gameMode == null) return;
         GameType mode = mc.gameMode.getPlayerMode();
-        if (mode == GameType.CREATIVE || mode == GameType.SPECTATOR) return;
+        if (mode == GameType.SPECTATOR) return;
 
         Player player = mc.player;
         var name = event.getName();
 
-        // Всегда отменяем ванильные иконки, даже если наши бары отключены —
-        // иначе при низком здоровье будут проскальзывать ванильные сердца.
+        // Остальные бары скрываем в Creative
+        if (mode == GameType.CREATIVE) return;
+
+        // HP bar
         if (name.equals(HEALTH)) {
-            event.setCanceled(true);
             if (HudConfig.HP_ENABLED.get()) {
+                event.setCanceled(true);
                 long now = System.currentTimeMillis();
                 float delta = Mth.clamp((now - lastAnimTime) / 1000f, 0.016f, 0.1f);
                 HudHelper.updateAnimation(delta);
                 lastAnimTime = now;
                 HealthBarRenderer.render(event.getGuiGraphics(), player);
+            } else {
+                // Наш бар отключён — сдвигаем ванильный рендер через PoseStack
+                applyVanillaOffset(event.getGuiGraphics(), HudConfig.HP_X_OFFSET.get(), HudConfig.HP_Y_OFFSET.get());
             }
             return;
         }
 
         if (name.equals(FOOD)) {
-            event.setCanceled(true);
             if (HudConfig.HUNGER_ENABLED.get()) {
+                event.setCanceled(true);
                 HungerBarRenderer.render(event.getGuiGraphics(), player);
+            } else {
+                applyVanillaOffset(event.getGuiGraphics(), HudConfig.HUNGER_X_OFFSET.get(), HudConfig.HUNGER_Y_OFFSET.get());
             }
             return;
         }
 
         if (name.equals(ARMOR)) {
-            event.setCanceled(true);
             if (HudConfig.ARMOR_ENABLED.get()) {
+                event.setCanceled(true);
                 ArmorRenderer.render(event.getGuiGraphics(), player);
             }
             return;
         }
 
         if (name.equals(AIR)) {
-            event.setCanceled(true);
             if (HudConfig.OXYGEN_ENABLED.get()) {
+                event.setCanceled(true);
                 OxygenBarRenderer.render(event.getGuiGraphics(), player);
+            } else {
+                applyVanillaOffset(event.getGuiGraphics(), HudConfig.OXYGEN_X_OFFSET.get(), HudConfig.OXYGEN_Y_OFFSET.get());
             }
             return;
         }
 
-        // Отменяем все слои AppleSkin — наш рендер показывает насыщение/истощение сам
+        // Mount health bar
+        if (name.equals(VEHICLE_HEALTH)) {
+            if (HudConfig.MOUNT_ENABLED.get()) {
+                event.setCanceled(true);
+                MountHealthRenderer.render(event.getGuiGraphics(), player);
+            } else {
+                applyVanillaOffset(event.getGuiGraphics(), HudConfig.MOUNT_X_OFFSET.get(), HudConfig.MOUNT_Y_OFFSET.get());
+            }
+            return;
+        }
+
+        // Отменяем все слои AppleSkin
         if (isAppleSkinLayer(name)) {
             event.setCanceled(true);
         }
     }
 
     /**
-     * Проверяет является ли слой одним из слоёв AppleSkin.
+     * Сдвигает ванильный рендер через PoseStack translate.
+     * Вызывается в Pre-event — сдвиг применяется к ванильному рендеру.
      */
+    private static void applyVanillaOffset(GuiGraphics graphics, int offsetX, int offsetY) {
+        if (offsetX != 0 || offsetY != 0) {
+            graphics.pose().translate(offsetX, offsetY, 0);
+        }
+    }
+
+    /**
+     * Восстанавливает PoseStack после ванильного рендера.
+     */
+    @SubscribeEvent
+    public static void onRenderGuiLayerPost(RenderGuiLayerEvent.Post event) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || mc.options.hideGui) return;
+        if (mc.gameMode == null) return;
+        GameType mode = mc.gameMode.getPlayerMode();
+        if (mode == GameType.CREATIVE || mode == GameType.SPECTATOR) return;
+
+        var name = event.getName();
+
+        // Восстанавливаем translate только если наш бар отключён и был оффсет
+        if (name.equals(HEALTH) && !HudConfig.HP_ENABLED.get()) {
+            restoreVanillaOffset(event.getGuiGraphics(), HudConfig.HP_X_OFFSET.get(), HudConfig.HP_Y_OFFSET.get());
+        } else if (name.equals(FOOD) && !HudConfig.HUNGER_ENABLED.get()) {
+            restoreVanillaOffset(event.getGuiGraphics(), HudConfig.HUNGER_X_OFFSET.get(), HudConfig.HUNGER_Y_OFFSET.get());
+        } else if (name.equals(AIR) && !HudConfig.OXYGEN_ENABLED.get()) {
+            restoreVanillaOffset(event.getGuiGraphics(), HudConfig.OXYGEN_X_OFFSET.get(), HudConfig.OXYGEN_Y_OFFSET.get());
+        } else if (name.equals(VEHICLE_HEALTH) && !HudConfig.MOUNT_ENABLED.get()) {
+            restoreVanillaOffset(event.getGuiGraphics(), HudConfig.MOUNT_X_OFFSET.get(), HudConfig.MOUNT_Y_OFFSET.get());
+        }
+    }
+
+    private static void restoreVanillaOffset(GuiGraphics graphics, int offsetX, int offsetY) {
+        if (offsetX != 0 || offsetY != 0) {
+            graphics.pose().translate(-offsetX, -offsetY, 0);
+        }
+    }
+
     private static boolean isAppleSkinLayer(ResourceLocation name) {
         return name.equals(APPLESKIN_HEALTH_OFFSET) ||
                name.equals(APPLESKIN_FOOD_OFFSET) ||

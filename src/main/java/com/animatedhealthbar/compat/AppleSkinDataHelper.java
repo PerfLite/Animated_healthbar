@@ -30,10 +30,10 @@ final class AppleSkinDataHelper {
      * Возвращает уровень истощения из FoodData игрока.
      * Значение от 0 до 4. При достижении 4 снижается насыщение или голод.
      *
-     * В ванильном клиенте это значение доступно через FoodData.getExhaustionLevel().
+     * В 1.21.5 метод getExhaustionLevel() был удалён из FoodData.
+     * Возвращаем 0, т.к. клиент не имеет точного значения.
      */
     static float getExhaustion(Player player) {
-        FoodData foodData = player.getFoodData();
-        return foodData.getExhaustionLevel();
+        return 0f;
     }
 }

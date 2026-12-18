@@ -6,14 +6,35 @@ public class HudConfig {
 
     public static final ModConfigSpec SPEC;
 
+    // ===== ДЕФОЛТЫ И ДИАПАЗОНЫ (единый источник для конфига и редактора) =====
+    public static final int DEFAULT_BAR_WIDTH = 80;
+    public static final int MIN_BAR_WIDTH = 40;
+    public static final int MAX_BAR_WIDTH = 200;
+
+    public static final int DEFAULT_BAR_HEIGHT = 5;
+    public static final int MIN_BAR_HEIGHT = 3;
+    public static final int MAX_BAR_HEIGHT = 16;
+
+    public static final int DEFAULT_ARMOR_ICON_SIZE = 8;
+    public static final int MIN_ARMOR_ICON_SIZE = 4;
+    public static final int MAX_ARMOR_ICON_SIZE = 32;
+
     // ===== ВКЛЮЧЕНИЕ/ВЫКЛЮЧЕНИЕ =====
     public static final ModConfigSpec.BooleanValue HP_ENABLED;
     public static final ModConfigSpec.BooleanValue HUNGER_ENABLED;
     public static final ModConfigSpec.BooleanValue ARMOR_ENABLED;
     public static final ModConfigSpec.BooleanValue OXYGEN_ENABLED;
+    public static final ModConfigSpec.BooleanValue MOUNT_ENABLED;
+    public static final ModConfigSpec.BooleanValue TOUGHNESS_ENABLED;
     public static final ModConfigSpec.BooleanValue HP_TEXT_ENABLED;
     public static final ModConfigSpec.BooleanValue HUNGER_TEXT_ENABLED;
     public static final ModConfigSpec.BooleanValue OXYGEN_TEXT_ENABLED;
+    public static final ModConfigSpec.BooleanValue MOUNT_TEXT_ENABLED;
+    public static final ModConfigSpec.BooleanValue TOUGHNESS_TEXT_ENABLED;
+
+    // ===== МАСШТАБ ПОЛОСОК =====
+    public static final ModConfigSpec.IntValue BAR_WIDTH;
+    public static final ModConfigSpec.IntValue BAR_HEIGHT;
 
     // ===== HP ПОЛОСКА =====
     public static final ModConfigSpec.IntValue HP_X_OFFSET;
@@ -26,6 +47,10 @@ public class HudConfig {
     // ===== КИСЛОРОД ПОЛОСКА =====
     public static final ModConfigSpec.IntValue OXYGEN_X_OFFSET;
     public static final ModConfigSpec.IntValue OXYGEN_Y_OFFSET;
+
+    // ===== MOUNT HP ПОЛОСКА =====
+    public static final ModConfigSpec.IntValue MOUNT_X_OFFSET;
+    public static final ModConfigSpec.IntValue MOUNT_Y_OFFSET;
 
     // ===== БРОНЯ =====
     public static final ModConfigSpec.EnumValue<ArmorPosition> ARMOR_POSITION;
@@ -52,7 +77,18 @@ public class HudConfig {
         HUNGER_TEXT_ENABLED = builder.comment("Show Hunger numbers above the bar").define("hunger_text", true);
         OXYGEN_ENABLED      = builder.comment("Show animated Oxygen bar (when underwater)").define("oxygen_bar", true);
         OXYGEN_TEXT_ENABLED = builder.comment("Show Oxygen numbers above the bar").define("oxygen_text", true);
+        MOUNT_ENABLED       = builder.comment("Show animated mount health bar (when riding)").define("mount_bar", true);
+        MOUNT_TEXT_ENABLED  = builder.comment("Show mount HP numbers above the bar").define("mount_text", true);
         ARMOR_ENABLED       = builder.comment("Show armor icons").define("armor_icons", true);
+        TOUGHNESS_ENABLED   = builder.comment("Show armor toughness bar above armor icons").define("toughness_bar", true);
+        TOUGHNESS_TEXT_ENABLED = builder.comment("Show armor toughness number above the bar").define("toughness_text", true);
+        builder.pop();
+
+        builder.comment("=== Bar Scale (applies to all bars) ===").push("scale");
+        BAR_WIDTH  = builder.comment("Width of all bars in pixels (default 80)")
+                .defineInRange("bar_width", DEFAULT_BAR_WIDTH, MIN_BAR_WIDTH, MAX_BAR_WIDTH);
+        BAR_HEIGHT = builder.comment("Height of all bars in pixels (default 6)")
+                .defineInRange("bar_height", DEFAULT_BAR_HEIGHT, MIN_BAR_HEIGHT, MAX_BAR_HEIGHT);
         builder.pop();
 
         builder.comment("=== HP Bar ===").push("hp_bar");
@@ -70,6 +106,11 @@ public class HudConfig {
         OXYGEN_Y_OFFSET = builder.comment("Y offset from default position").defineInRange("y_offset", 0, -500, 500);
         builder.pop();
 
+        builder.comment("=== Mount Health Bar ===").push("mount_bar");
+        MOUNT_X_OFFSET = builder.comment("X offset from default position").defineInRange("x_offset", 0, -500, 500);
+        MOUNT_Y_OFFSET = builder.comment("Y offset from default position").defineInRange("y_offset", 0, -500, 500);
+        builder.pop();
+
         builder.comment("=== Armor Icons ===").push("armor");
         ARMOR_POSITION = builder.comment(
                 "ABOVE_HP_BAR - above the HP bar",
@@ -79,7 +120,7 @@ public class HudConfig {
         ARMOR_VERTICAL  = builder.comment("Vertical (true) or horizontal (false)")
                 .define("vertical", true);
         ARMOR_ICON_SIZE = builder.comment("Size of each armor icon in pixels")
-                .defineInRange("icon_size", 8, 4, 32);
+                .defineInRange("icon_size", DEFAULT_ARMOR_ICON_SIZE, MIN_ARMOR_ICON_SIZE, MAX_ARMOR_ICON_SIZE);
         ARMOR_X_OFFSET  = builder.comment("X offset (used when position=CUSTOM)")
                 .defineInRange("x_offset", 0, -500, 500);
         ARMOR_Y_OFFSET  = builder.comment("Y offset (used when position=CUSTOM)")

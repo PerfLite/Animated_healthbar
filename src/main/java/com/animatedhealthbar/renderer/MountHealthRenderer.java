@@ -1,0 +1,90 @@
+package com.animatedhealthbar.renderer;
+
+import com.animatedhealthbar.HudConfig;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+
+/**
+ * Рендерер полоски здоровья маунта (лошадь, верблюд и т.д.).
+ */
+public class MountHealthRenderer {
+
+    private static float displayHealth = -1f;
+    private static long lastTime = 0;
+
+    // Цвет полоски маунта — тёплый оранжевый
+    private static final int BAR_COLOR = 0xFFFF9922;
+
+    public static void render(GuiGraphics graphics, Player player) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!HudConfig.MOUNT_ENABLED.get()) return;
+
+        if (!(player.getVehicle() instanceof LivingEntity mount)) return;
+
+        float currentHealth = mount.getHealth();
+        float maxHealth     = mount.getMaxHealth();
+
+        if (displayHealth < 0) displayHealth = currentHealth;
+
+        long now   = System.currentTimeMillis();
+        float delta = Mth.clamp((now - lastTime) / 1000f, 0.016f, 0.1f);
+        lastTime = now;
+
+        displayHealth = HudHelper.smoothHealth(displayHealth, currentHealth, delta, 2.5f);
+        displayHealth = Mth.clamp(displayHealth, 0, maxHealth);
+
+        int barWidth  = HudConfig.BAR_WIDTH.get();
+        int barHeight = HudConfig.BAR_HEIGHT.get();
+
+        int sw = mc.getWindow().getGuiScaledWidth();
+        int sh = mc.getWindow().getGuiScaledHeight();
+        float x, y;
+        if (HudHelper.overrideMountX != Integer.MIN_VALUE) {
+            x = HudHelper.overrideMountX;
+            y = HudHelper.overrideMountY;
+        } else {
+            x = HudHelper.defaultMountX(sw, barWidth) + HudConfig.MOUNT_X_OFFSET.get();
+            y = HudHelper.defaultMountY(sh) + HudConfig.MOUNT_Y_OFFSET.get();
+        }
+
+        HudHelper.drawBarBackground(graphics, x, y, barWidth, barHeight);
+
+        float percent = displayHealth / maxHealth;
+        HudHelper.drawBarFill(graphics, x, y, barWidth, barHeight, BAR_COLOR, percent);
+
+        if (HudConfig.MOUNT_TEXT_ENABLED.get()) {
+            renderText(graphics, mc, (int)x, (int)y, barWidth, currentHealth, maxHealth);
+        }
+    }
+
+    private static void renderText(GuiGraphics graphics, Minecraft mc,
+                                    int x, int y, int barWidth,
+                                    float current, float max) {
+        String left  = String.valueOf((int) Math.ceil(current));
+        String right = String.valueOf((int) max);
+        int iconSize = 8, gap = 2;
+        float s = HudHelper.COMPACT_TEXT_SCALE;
+        int totalW = mc.font.width(left) + gap + iconSize + gap + mc.font.width(right);
+        float startX = x + (barWidth - totalW * s) / 2f;
+        float textY  = y - mc.font.lineHeight * s - 2f;
+
+        graphics.pose().pushPose();
+        graphics.pose().translate(startX, textY, 0);
+        graphics.pose().scale(s, s, 1f);
+        graphics.drawString(mc.font, Component.literal(left), 0, 0, 0xFFFFAA00, true);
+        int iconX = mc.font.width(left) + gap;
+        graphics.blitSprite(ResourceLocation.withDefaultNamespace("hud/heart/full"),
+                iconX, 0, 0, iconSize, iconSize);
+        graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, 0, 0xFFFFAA00, true);
+        graphics.pose().popPose();
+    }
+
+    public static void reset() {
+        displayHealth = -1f;
+    }
+}
