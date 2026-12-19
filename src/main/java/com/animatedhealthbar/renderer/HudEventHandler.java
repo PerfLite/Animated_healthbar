@@ -15,14 +15,15 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 @EventBusSubscriber(modid = animatedhealthbarneo.MODID, value = Dist.CLIENT)
 public class HudEventHandler {
 
-    // Ванильные слои
+    // Vanilla layers
     private static final ResourceLocation HEALTH         = ResourceLocation.parse("minecraft:player_health");
     private static final ResourceLocation FOOD           = ResourceLocation.parse("minecraft:food_level");
     private static final ResourceLocation ARMOR          = ResourceLocation.parse("minecraft:armor_level");
     private static final ResourceLocation AIR            = ResourceLocation.parse("minecraft:air_level");
     private static final ResourceLocation VEHICLE_HEALTH = ResourceLocation.parse("minecraft:vehicle_health");
+    private static final ResourceLocation EXPERIENCE_BAR = ResourceLocation.parse("minecraft:experience_bar");
 
-    // AppleSkin слои
+    // AppleSkin layers
     private static final ResourceLocation APPLESKIN_HEALTH_OFFSET   = ResourceLocation.parse("appleskin:health_offset");
     private static final ResourceLocation APPLESKIN_FOOD_OFFSET     = ResourceLocation.parse("appleskin:food_offset");
     private static final ResourceLocation APPLESKIN_HEALTH_RESTORED = ResourceLocation.parse("appleskin:health_restored");
@@ -43,7 +44,7 @@ public class HudEventHandler {
         Player player = mc.player;
         var name = event.getName();
 
-        // Остальные бары скрываем в Creative
+        // Hide other bars in Creative
         if (mode == GameType.CREATIVE) return;
 
         // HP bar
@@ -56,7 +57,7 @@ public class HudEventHandler {
                 lastAnimTime = now;
                 HealthBarRenderer.render(event.getGuiGraphics(), player);
             } else {
-                // Наш бар отключён — сдвигаем ванильный рендер через PoseStack
+                // Custom bar disabled — offset vanilla render via PoseStack
                 applyVanillaOffset(event.getGuiGraphics(), HudConfig.HP_X_OFFSET.get(), HudConfig.HP_Y_OFFSET.get());
             }
             return;
@@ -101,15 +102,24 @@ public class HudEventHandler {
             return;
         }
 
-        // Отменяем все слои AppleSkin
+        // XP bar
+        if (name.equals(EXPERIENCE_BAR)) {
+            if (HudConfig.XP_ENABLED.get()) {
+                event.setCanceled(true);
+                XpBarRenderer.render(event.getGuiGraphics(), player);
+            }
+            return;
+        }
+
+        // Cancel all AppleSkin layers
         if (isAppleSkinLayer(name)) {
             event.setCanceled(true);
         }
     }
 
     /**
-     * Сдвигает ванильный рендер через PoseStack translate.
-     * Вызывается в Pre-event — сдвиг применяется к ванильному рендеру.
+     * Offsets vanilla rendering via PoseStack translate.
+     * Called in Pre-event so the offset applies to the vanilla layer.
      */
     private static void applyVanillaOffset(GuiGraphics graphics, int offsetX, int offsetY) {
         if (offsetX != 0 || offsetY != 0) {
@@ -118,7 +128,7 @@ public class HudEventHandler {
     }
 
     /**
-     * Восстанавливает PoseStack после ванильного рендера.
+     * Restores PoseStack after vanilla rendering.
      */
     @SubscribeEvent
     public static void onRenderGuiLayerPost(RenderGuiLayerEvent.Post event) {
@@ -130,7 +140,7 @@ public class HudEventHandler {
 
         var name = event.getName();
 
-        // Восстанавливаем translate только если наш бар отключён и был оффсет
+        // Restore translate only when our bar is disabled and an offset was applied
         if (name.equals(HEALTH) && !HudConfig.HP_ENABLED.get()) {
             restoreVanillaOffset(event.getGuiGraphics(), HudConfig.HP_X_OFFSET.get(), HudConfig.HP_Y_OFFSET.get());
         } else if (name.equals(FOOD) && !HudConfig.HUNGER_ENABLED.get()) {

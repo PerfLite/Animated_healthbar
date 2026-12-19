@@ -15,7 +15,7 @@ public class OxygenBarRenderer {
 
     private static final ResourceLocation VANILLA_AIR_BUBBLE = ResourceLocation.parse("hud/air");
 
-    // Цвет кислородной полоски — голубой
+    // Oxygen bar color (cyan)
     private static final int BAR_COLOR = 0xFF55EEFF;
 
     public static void render(GuiGraphics graphics, Player player) {
@@ -41,7 +41,7 @@ public class OxygenBarRenderer {
         displayAir = HudHelper.smoothHealth(displayAir, currentAir, delta, 3f);
         displayAir = Mth.clamp(displayAir, 0, maxAir);
 
-        // Позиция
+        // Position
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
         float x, y;
@@ -58,7 +58,7 @@ public class OxygenBarRenderer {
         float percent = displayAir / (float) maxAir;
         HudHelper.drawBarFill(graphics, x, y, barWidth, barHeight, BAR_COLOR, percent);
 
-        // Текст
+        // Text
         if (HudConfig.OXYGEN_TEXT_ENABLED.get()) {
             int bubbles = (int) Math.ceil(displayAir / (maxAir / 10f));
             bubbles = Mth.clamp(bubbles, 0, 10);

@@ -15,7 +15,7 @@ public class animatedhealthbarneoClient {
     public static final KeyMapping OPEN_EDITOR = new KeyMapping(
             "key.animatedhealthbar.open_editor",
             InputConstants.Type.KEYSYM,
-            InputConstants.KEY_HOME, // клавиша Home по умолчанию
+            InputConstants.KEY_HOME, // default Home key
             "key.categories.animatedhealthbar"
     );
 

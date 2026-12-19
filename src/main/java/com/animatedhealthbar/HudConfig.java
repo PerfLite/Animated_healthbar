@@ -6,7 +6,7 @@ public class HudConfig {
 
     public static final ModConfigSpec SPEC;
 
-    // ===== ДЕФОЛТЫ И ДИАПАЗОНЫ (единый источник для конфига и редактора) =====
+    // ===== DEFAULTS AND RANGES (single source of truth for config and editor) =====
     public static final int DEFAULT_BAR_WIDTH = 80;
     public static final int MIN_BAR_WIDTH = 40;
     public static final int MAX_BAR_WIDTH = 200;
@@ -19,40 +19,42 @@ public class HudConfig {
     public static final int MIN_ARMOR_ICON_SIZE = 4;
     public static final int MAX_ARMOR_ICON_SIZE = 32;
 
-    // ===== ВКЛЮЧЕНИЕ/ВЫКЛЮЧЕНИЕ =====
+    // ===== TOGGLES =====
     public static final ModConfigSpec.BooleanValue HP_ENABLED;
     public static final ModConfigSpec.BooleanValue HUNGER_ENABLED;
     public static final ModConfigSpec.BooleanValue ARMOR_ENABLED;
     public static final ModConfigSpec.BooleanValue OXYGEN_ENABLED;
     public static final ModConfigSpec.BooleanValue MOUNT_ENABLED;
     public static final ModConfigSpec.BooleanValue TOUGHNESS_ENABLED;
+    public static final ModConfigSpec.BooleanValue FOOD_PREVIEW_ENABLED;
+    public static final ModConfigSpec.BooleanValue XP_ENABLED;
     public static final ModConfigSpec.BooleanValue HP_TEXT_ENABLED;
     public static final ModConfigSpec.BooleanValue HUNGER_TEXT_ENABLED;
     public static final ModConfigSpec.BooleanValue OXYGEN_TEXT_ENABLED;
     public static final ModConfigSpec.BooleanValue MOUNT_TEXT_ENABLED;
     public static final ModConfigSpec.BooleanValue TOUGHNESS_TEXT_ENABLED;
 
-    // ===== МАСШТАБ ПОЛОСОК =====
+    // ===== BAR SCALE =====
     public static final ModConfigSpec.IntValue BAR_WIDTH;
     public static final ModConfigSpec.IntValue BAR_HEIGHT;
 
-    // ===== HP ПОЛОСКА =====
+    // ===== HP BAR =====
     public static final ModConfigSpec.IntValue HP_X_OFFSET;
     public static final ModConfigSpec.IntValue HP_Y_OFFSET;
 
-    // ===== ГОЛОД ПОЛОСКА =====
+    // ===== HUNGER BAR =====
     public static final ModConfigSpec.IntValue HUNGER_X_OFFSET;
     public static final ModConfigSpec.IntValue HUNGER_Y_OFFSET;
 
-    // ===== КИСЛОРОД ПОЛОСКА =====
+    // ===== OXYGEN BAR =====
     public static final ModConfigSpec.IntValue OXYGEN_X_OFFSET;
     public static final ModConfigSpec.IntValue OXYGEN_Y_OFFSET;
 
-    // ===== MOUNT HP ПОЛОСКА =====
+    // ===== MOUNT HP BAR =====
     public static final ModConfigSpec.IntValue MOUNT_X_OFFSET;
     public static final ModConfigSpec.IntValue MOUNT_Y_OFFSET;
 
-    // ===== БРОНЯ =====
+    // ===== ARMOR =====
     public static final ModConfigSpec.EnumValue<ArmorPosition> ARMOR_POSITION;
     public static final ModConfigSpec.IntValue ARMOR_X_OFFSET;
     public static final ModConfigSpec.IntValue ARMOR_Y_OFFSET;
@@ -82,6 +84,8 @@ public class HudConfig {
         ARMOR_ENABLED       = builder.comment("Show armor icons").define("armor_icons", true);
         TOUGHNESS_ENABLED   = builder.comment("Show armor toughness bar above armor icons").define("toughness_bar", true);
         TOUGHNESS_TEXT_ENABLED = builder.comment("Show armor toughness number above the bar").define("toughness_text", true);
+        FOOD_PREVIEW_ENABLED = builder.comment("Show pulsing hunger restore preview for held food").define("food_preview", true);
+        XP_ENABLED          = builder.comment("Show rounded animated XP bar").define("xp_bar", true);
         builder.pop();
 
         builder.comment("=== Bar Scale (applies to all bars) ===").push("scale");

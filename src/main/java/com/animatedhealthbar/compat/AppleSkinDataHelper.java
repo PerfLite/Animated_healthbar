@@ -4,34 +4,27 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 
 /**
- * Хелпер для получения данных о еде.
+ * Helper for retrieving food data.
  *
- * В AppleSkin 3.x для NeoForge публичный API (FoodDataAccessor) был удалён.
- * Серверные данные насыщения/истощения НЕ синхронизируются с клиентом в ванили,
- * поэтому AppleSkin использует собственные пакеты для синхронизации.
- *
- * Поскольку публичного API больше нет, мы используем ванильные методы FoodData.
- * Клиентские значения насыщения приближённые (не точные серверные),
- * но достаточны для визуального отображения.
+ * AppleSkin 3.x for NeoForge removed the public FoodDataAccessor API.
+ * Server-side saturation/exhaustion is not synced to the client in vanilla,
+ * so this falls back to vanilla FoodData methods.
  */
 final class AppleSkinDataHelper {
 
     private AppleSkinDataHelper() {}
 
     /**
-     * Возвращает уровень насыщения из FoodData игрока.
-     * На клиенте это значение приблизительное (не синхронизировано с сервером).
+     * Returns the player's saturation level from FoodData.
+     * On the client this value is approximate (not synced with the server).
      */
     static float getSaturation(Player player) {
         return player.getFoodData().getSaturationLevel();
     }
 
     /**
-     * Возвращает уровень истощения из FoodData игрока.
-     * Значение от 0 до 4. При достижении 4 снижается насыщение или голод.
-     *
-     * В 1.21.5 метод getExhaustionLevel() был удалён из FoodData.
-     * Возвращаем 0, т.к. клиент не имеет точного значения.
+     * Returns the player's exhaustion level (0..4).
+     * Returns 0 because the client does not have the exact synced value.
      */
     static float getExhaustion(Player player) {
         return 0f;

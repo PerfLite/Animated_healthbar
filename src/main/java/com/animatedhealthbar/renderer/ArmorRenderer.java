@@ -13,9 +13,9 @@ import net.minecraft.world.item.ItemStack;
 
 public class ArmorRenderer {
 
-    // Всегда сверху вниз: шлем → нагрудник → штаны → ботинки
-    // Для вертикали: шлем вверху, ботинки внизу
-    // Для горизонтали: шлем слева, ботинки справа
+    // Always top-to-bottom: helmet -> chestplate -> leggings -> boots
+    // Vertical: helmet on top, boots on bottom
+    // Horizontal: helmet on left, boots on right
     private static final EquipmentSlot[] SLOTS = {
         EquipmentSlot.HEAD, EquipmentSlot.CHEST,
         EquipmentSlot.LEGS, EquipmentSlot.FEET
@@ -57,11 +57,11 @@ public class ArmorRenderer {
 
                 int ax, ay;
                 if (vertical) {
-                    // Вертикально: i=0 (шлем) вверху, i=3 (ботинки) внизу
+                    // Vertical: i=0 (helmet) top, i=3 (boots) bottom
                     ax = startX;
                     ay = startY + i * (iconSize + 2);
                 } else {
-                    // Горизонтально: i=0 (шлем) слева, i=3 (ботинки) справа
+                    // Horizontal: i=0 (helmet) left, i=3 (boots) right
                     ax = startX + i * (iconSize + 2);
                     ay = startY;
                 }
@@ -141,7 +141,7 @@ public class ArmorRenderer {
 
     private static int getStartY(int sw, int sh, int iconSize) {
         return switch (HudConfig.ARMOR_POSITION.get()) {
-            // startY = верхняя иконка
+            // startY = top icon
             case LEFT_OF_HOTBAR -> sh - 22 - iconSize * 4 - 2 * 3 + HudConfig.ARMOR_Y_OFFSET.get();
             case ABOVE_HP_BAR   -> sh - 39 - iconSize - 2           + HudConfig.ARMOR_Y_OFFSET.get();
             case CUSTOM         -> sh / 2                            + HudConfig.ARMOR_Y_OFFSET.get();

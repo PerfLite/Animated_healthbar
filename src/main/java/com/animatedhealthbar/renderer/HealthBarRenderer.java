@@ -6,20 +6,20 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Рендерер полоски HP.
- * Использует LDLib2 SDFRectTexture для скруглённых углов.
- * Включает пульсацию при низком здоровье (< 20%).
+ * Renderer for the player HP bar.
+ * Includes pulsation when health drops below 20%.
  */
 public class HealthBarRenderer {
 
-    // Цвета заполнения для каждого состояния (ARGB)
+    // Fill colors for each status effect (ARGB)
     private static final int BAR_COLOR_NORMAL     = 0xFFE03030;
     private static final int BAR_COLOR_POISON     = 0xFF44AA22;
-    private static final int BAR_COLOR_WITHER     = 0xFF222222;
+    private static final int BAR_COLOR_WITHER     = 0xFF4B3D5A;
     private static final int BAR_COLOR_FREEZE     = 0xFF88DDFF;
     private static final int BAR_COLOR_FIRE       = 0xFFFF6600;
     private static final int BAR_COLOR_REGEN      = 0xFFFF88CC;
@@ -27,12 +27,12 @@ public class HealthBarRenderer {
 
     private static float displayHealth = -1f;
 
-    // Пульсация
+    // Pulsation
     private static float pulsePhase = 0f;
     private static final float PULSE_SPEED = 6f;
     private static final float LOW_HP_THRESHOLD = 0.2f;
 
-    // Плавная смена цвета при смене эффекта
+    // Smooth color transition when effect changes
     private static int currentBarColor = BAR_COLOR_NORMAL;
     private static int targetBarColor  = BAR_COLOR_NORMAL;
     private static float colorLerp = 1f;
@@ -65,7 +65,7 @@ public class HealthBarRenderer {
             pulsePhase = 0f;
         }
 
-        // Плавная смена цвета при смене эффекта
+        // Smooth color transition when effect changes
         int newTarget = getBarColor(player);
         if (newTarget != targetBarColor) {
             targetBarColor = newTarget;
@@ -78,7 +78,7 @@ public class HealthBarRenderer {
             currentBarColor = targetBarColor;
         }
 
-        // Позиция
+        // Position
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
         float x, y;
@@ -90,7 +90,7 @@ public class HealthBarRenderer {
             y = HudHelper.defaultHpY(sh) + HudConfig.HP_Y_OFFSET.get();
         }
 
-        // Пульсация: смещение Y
+        // Pulsation: Y offset
         float pulseOffsetY = 0f;
         if (healthPercent <= LOW_HP_THRESHOLD && healthPercent > 0) {
             float intensity = 1f - (healthPercent / LOW_HP_THRESHOLD);
@@ -98,27 +98,39 @@ public class HealthBarRenderer {
         }
         float renderY = y + pulseOffsetY;
 
-        // === Рисуем ===
+        // === Draw ===
 
-        // 1. Фон с SDF-скруглёнными углами
+        // 1. Rounded background
         HudHelper.drawBarBackground(graphics, x, renderY, barWidth, barHeight);
 
-        // 2. SDF-заполнение (цвет)
+        // 2. Fill (with Poison/Wither damage forecast)
         float displayPercent = displayHealth / maxHealth;
-        HudHelper.drawBarFill(graphics, x, renderY, barWidth, barHeight, currentBarColor, displayPercent);
+        float afterDotHp = predictHealthAfterEffects(player, currentHealth);
+        if (afterDotHp < currentHealth) {
+            float pulse = 0.45f + 0.35f * (float) (0.5 + 0.5 * Math.sin(now / 220.0));
+            int alpha = Mth.clamp(Math.round(pulse * 255f), 0, 255);
+            int riskRgb = player.hasEffect(MobEffects.WITHER) ? 0xAA4466 : 0x227711;
+            HudHelper.drawBarFill(graphics, x, renderY, barWidth, barHeight, (alpha << 24) | riskRgb, displayPercent);
+            float safePercent = Mth.clamp(Math.min(displayHealth, afterDotHp) / maxHealth, 0f, 1f);
+            if (safePercent > 0f) {
+                HudHelper.drawBarFill(graphics, x, renderY, barWidth, barHeight, currentBarColor, safePercent);
+            }
+        } else {
+            HudHelper.drawBarFill(graphics, x, renderY, barWidth, barHeight, currentBarColor, displayPercent);
+        }
 
-        // 3. Бегущие точки поверх заполнения
+        // 3. Running dots over fill
         int filled = Math.round(barWidth * displayPercent);
         HudHelper.drawBarDots(graphics, (int)x, (int)renderY, filled, barHeight);
 
-        // 4. Красная вспышка при критическом HP
+        // 4. Red flash at critical HP
         if (healthPercent <= LOW_HP_THRESHOLD && healthPercent > 0) {
             float flashAlpha = (float)Math.abs(Math.sin(pulsePhase))
                     * 0.35f * (1f - healthPercent / LOW_HP_THRESHOLD);
             HudHelper.drawFlashOverlay(graphics, x, renderY, barWidth, barHeight, flashAlpha);
         }
 
-        // 5. Текст над полоской
+        // 5. Text above bar
         if (HudConfig.HP_TEXT_ENABLED.get()) {
             renderText(graphics, mc, (int)x, (int)renderY, barWidth, currentHealth, maxHealth);
         }
@@ -146,7 +158,28 @@ public class HealthBarRenderer {
         graphics.pose().popPose();
     }
 
-    /** Возвращает цвет SDF-заполнения в зависимости от эффекта. */
+    /** Predicts remaining health after active Poison and Wither durations complete. */
+    private static float predictHealthAfterEffects(Player player, float currentHealth) {
+        float predicted = currentHealth;
+
+        MobEffectInstance wither = player.getEffect(MobEffects.WITHER);
+        if (wither != null) {
+            int interval = Math.max(1, 40 >> wither.getAmplifier());
+            int damage = Math.max(0, wither.getDuration() / interval);
+            predicted = Math.max(0f, predicted - damage);
+        }
+
+        MobEffectInstance poison = player.getEffect(MobEffects.POISON);
+        if (poison != null && predicted > 1f) {
+            int interval = Math.max(1, 25 >> poison.getAmplifier());
+            int damage = Math.max(0, poison.getDuration() / interval);
+            predicted = Math.max(1f, predicted - damage);
+        }
+
+        return predicted;
+    }
+
+    /** Returns the fill color based on active status effects. */
     private static int getBarColor(Player player) {
         if (player.hasEffect(MobEffects.WITHER) || player.getActiveEffectsMap().keySet().stream()
                 .anyMatch(e -> e.value().getDescriptionId().contains("wither")))

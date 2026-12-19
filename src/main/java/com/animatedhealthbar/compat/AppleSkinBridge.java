@@ -4,11 +4,11 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.fml.ModList;
 
 /**
- * Безопасный мост к AppleSkin.
+ * Safe bridge for AppleSkin.
  *
- * Все методы можно вызывать независимо от того, установлен ли AppleSkin.
- * Классы из пакета squeek.* загружаются только если isLoaded() == true,
- * поэтому ClassNotFoundException не будет.
+ * All methods can be called regardless of whether AppleSkin is installed.
+ * Classes from squeek.* are only loaded when isLoaded() == true,
+ * preventing ClassNotFoundException.
  */
 public final class AppleSkinBridge {
 
@@ -17,15 +17,14 @@ public final class AppleSkinBridge {
 
     private AppleSkinBridge() {}
 
-    /** Установлен ли AppleSkin в этой сборке. */
+    /** Whether AppleSkin is loaded. */
     public static boolean isLoaded() {
         return LOADED;
     }
 
     /**
-     * Насыщение (saturation), синхронизированное AppleSkin с сервера.
-     * Без AppleSkin возвращает значение из FoodData (клиент имеет только
-     * приблизительное значение, не синхронизированное с сервером).
+     * Saturation synced from the server by AppleSkin.
+     * Without AppleSkin, returns FoodData value (client only has an approximate value).
      */
     public static float getSaturation(Player player) {
         if (!LOADED) return player.getFoodData().getSaturationLevel();
@@ -33,8 +32,8 @@ public final class AppleSkinBridge {
     }
 
     /**
-     * Истощение (exhaustion) 0..4, синхронизированное AppleSkin.
-     * При достижении 4 снижается насыщение (или голод если sat=0).
+     * Exhaustion (0..4) synced by AppleSkin.
+     * Reaching 4 reduces saturation (or hunger when saturation is 0).
      */
     public static float getExhaustion(Player player) {
         if (!LOADED) return 0f;

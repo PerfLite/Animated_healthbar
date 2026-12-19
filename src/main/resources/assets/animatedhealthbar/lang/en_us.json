@@ -20,6 +20,8 @@
   "gui.animatedhealthbar.toggle_armor_vertical": "Armor Vertical",
   "gui.animatedhealthbar.toggle_toughness": "Toughness Bar",
   "gui.animatedhealthbar.toggle_toughness_text": "Toughness Number",
+  "gui.animatedhealthbar.toggle_food_preview": "Food Preview",
+  "gui.animatedhealthbar.toggle_xp": "XP Bar",
   "gui.animatedhealthbar.toggle_mount": "Mount Health Bar",
   "gui.animatedhealthbar.toggle_mount_text": "Mount HP Numbers",
   "gui.animatedhealthbar.bar_width": "Bar Width",

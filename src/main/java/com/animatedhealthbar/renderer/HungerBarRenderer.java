@@ -7,16 +7,18 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
+import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ItemStack;
 
 public class HungerBarRenderer {
 
     private static float displayHunger = -1f;
     private static long lastTime = 0;
 
-    // Цвета заполнения (ARGB)
-    private static final int COLOR_HUNGRY     = 0xFF884400; // тёмно-оранжевый (без насыщения)
-    private static final int COLOR_SATIATED   = 0xFFFFCC00; // золотой (макс. насыщение)
-    private static final int COLOR_EXHAUSTED  = 0xFF553300; // очень тёмный (голод < 6)
+    // Fill colors (ARGB)
+    private static final int COLOR_HUNGRY     = 0xFF884400; // dark orange (no saturation)
+    private static final int COLOR_SATIATED   = 0xFFFFCC00; // gold (max saturation)
+    private static final int COLOR_EXHAUSTED  = 0xFF553300; // very dark (hunger < 6)
 
     public static void render(GuiGraphics graphics, Player player) {
         Minecraft mc = Minecraft.getInstance();
@@ -39,7 +41,7 @@ public class HungerBarRenderer {
         displayHunger = HudHelper.smoothHealth(displayHunger, currentHunger, delta, 2.5f);
         displayHunger = Mth.clamp(displayHunger, 0, maxHunger);
 
-        // Позиция
+        // Position
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
         float x, y;
@@ -51,35 +53,63 @@ public class HungerBarRenderer {
             y = HudHelper.defaultHungerY(sh) + HudConfig.HUNGER_Y_OFFSET.get();
         }
 
-        // Цвет заполнения — градиент по насыщению
+        // Fill color — saturation gradient
         int fillColor = getSaturationColor(saturation, currentHunger);
 
-        // === Рисуем ===
+        // === Draw ===
 
-        // 1. Фон
+        // 1. Background
         HudHelper.drawBarBackground(graphics, x, y, barWidth, barHeight);
 
-        // 2. Заполнение с цветом насыщения
+        // 2. Held food restore preview (under current fill)
+        if (HudConfig.FOOD_PREVIEW_ENABLED.get() && currentHunger < maxHunger) {
+            renderFoodPreview(graphics, player, x, y, barWidth, barHeight, currentHunger, maxHunger, now);
+        }
+
+        // 3. Fill with saturation color
         float percent = displayHunger / maxHunger;
         HudHelper.drawBarFill(graphics, x, y, barWidth, barHeight, fillColor, percent);
 
-        // 3. Бегущие точки поверх заполнения
+        // 4. Running dots over fill
         int filled = Math.round(barWidth * percent);
         HudHelper.drawBarDots(graphics, (int)x, (int)y, filled, barHeight);
 
-        // 4. Текст
+        // 5. Text
         if (HudConfig.HUNGER_TEXT_ENABLED.get()) {
             renderText(graphics, mc, (int)x, (int)y, barWidth, currentHunger, maxHunger);
         }
     }
 
+    private static void renderFoodPreview(GuiGraphics graphics, Player player,
+                                          float x, float y, int barWidth, int barHeight,
+                                          float currentHunger, float maxHunger, long now) {
+        FoodProperties food = getHeldFood(player);
+        if (food == null || food.nutrition() <= 0) return;
+
+        float previewHunger = Math.min(maxHunger, currentHunger + food.nutrition());
+        if (previewHunger <= currentHunger) return;
+
+        float pulse = 0.30f + 0.25f * (float) (0.5 + 0.5 * Math.sin(now / 260.0));
+        int alpha = Mth.clamp(Math.round(pulse * 255f), 0, 255);
+        int previewColor = (alpha << 24) | 0xFFDD44;
+        HudHelper.drawBarFill(graphics, x, y, barWidth, barHeight, previewColor, previewHunger / maxHunger);
+    }
+
+    private static FoodProperties getHeldFood(Player player) {
+        ItemStack main = player.getMainHandItem();
+        FoodProperties props = main.getFoodProperties(player);
+        if (props != null) return props;
+        ItemStack off = player.getOffhandItem();
+        return off.getFoodProperties(player);
+    }
+
     private static int getSaturationColor(float saturation, float hunger) {
-        // Если голод очень низкий — тёмный цвет
+        // Very low hunger — dark color
         if (hunger < 6f) {
             float t = hunger / 6f;
             return HudHelper.lerpColor(COLOR_EXHAUSTED, COLOR_HUNGRY, t);
         }
-        // Иначе — градиент по насыщению
+        // Otherwise — saturation gradient
         float effectiveSat = Math.min(saturation, hunger);
         float maxSat = Math.max(hunger, 1f);
         float satPercent = Mth.clamp(effectiveSat / maxSat, 0f, 1f);

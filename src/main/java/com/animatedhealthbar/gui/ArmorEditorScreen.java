@@ -14,27 +14,28 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * HUD Editor — drag-and-drop для всех элементов HUD в реальном времени.
- * Полоски рендерятся настоящими рендерерами, позиции обновляются через HudHelper overrides.
- * Открывается по клавише Home.
+ * HUD Editor — real-time drag-and-drop for all HUD elements.
+ * Bars are rendered by the actual renderers using HudHelper overrides.
+ * Opened with the Home key.
  */
 public class ArmorEditorScreen extends Screen {
 
     public static boolean isEditing = false;
 
-    // Позиции элементов (абсолютные координаты на экране)
+    // Element positions (absolute screen coordinates)
     private int hpX, hpY;
     private int hungerX, hungerY;
     private int oxygenX, oxygenY;
     private int mountX, mountY;
     private int armorX, armorY, iconSize;
 
-    // Настройки
+    // Settings
     private boolean hpEnabled, hpTextEnabled;
     private boolean hungerEnabled, hungerTextEnabled;
     private boolean mountEnabled, mountTextEnabled;
     private boolean armorEnabled, armorVertical;
     private boolean toughnessEnabled, toughnessTextEnabled;
+    private boolean foodPreviewEnabled, xpEnabled;
     private int barWidth, barHeight;
 
     // Drag state
@@ -76,10 +77,12 @@ public class ArmorEditorScreen extends Screen {
             armorVertical     = HudConfig.ARMOR_VERTICAL.get();
             toughnessEnabled  = HudConfig.TOUGHNESS_ENABLED.get();
             toughnessTextEnabled = HudConfig.TOUGHNESS_TEXT_ENABLED.get();
+            foodPreviewEnabled = HudConfig.FOOD_PREVIEW_ENABLED.get();
+            xpEnabled          = HudConfig.XP_ENABLED.get();
             barWidth          = HudConfig.BAR_WIDTH.get();
             barHeight         = HudConfig.BAR_HEIGHT.get();
 
-            // Вычисляем абсолютные позиции из оффсетов
+            // Compute absolute positions from offsets
             hpX     = HudHelper.defaultHpX(width) + HudConfig.HP_X_OFFSET.get();
             hpY     = HudHelper.defaultHpY(height) + HudConfig.HP_Y_OFFSET.get();
             hungerX = HudHelper.defaultHungerX(width, barWidth) + HudConfig.HUNGER_X_OFFSET.get();
@@ -102,13 +105,13 @@ public class ArmorEditorScreen extends Screen {
             initialized = true;
         }
 
-        // Устанавливаем override-позиции для рендереров
+        // Set override positions for renderers
         updateOverrides();
 
         int panelX = 8;
         int btnW = 150, btnH = 18, gap = 22, sy = 30;
 
-        // Переключатели
+        // Toggles
         addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_hp",             panelX, sy,           btnW, btnH, () -> hpEnabled,         v -> hpEnabled = v));
         addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_hp_text",        panelX, sy + gap,     btnW, btnH, () -> hpTextEnabled,     v -> hpTextEnabled = v));
         addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_hunger",         panelX, sy + gap * 2, btnW, btnH, () -> hungerEnabled,     v -> hungerEnabled = v));
@@ -118,19 +121,21 @@ public class ArmorEditorScreen extends Screen {
         addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_armor",          panelX, sy + gap * 6, btnW, btnH, () -> armorEnabled,      v -> armorEnabled = v));
         addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_armor_vertical", panelX, sy + gap * 7, btnW, btnH, () -> armorVertical,     v -> armorVertical = v));
 
-        // Переключатели твёрдости брони (вторая колонка)
+        // Armor toughness, food preview, and XP toggles (second column)
         int panelX2 = panelX + btnW + 6;
         addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_toughness",      panelX2, sy,          btnW, btnH, () -> toughnessEnabled,     v -> toughnessEnabled = v));
         addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_toughness_text", panelX2, sy + gap,    btnW, btnH, () -> toughnessTextEnabled, v -> toughnessTextEnabled = v));
+        addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_food_preview",   panelX2, sy + gap * 2, btnW, btnH, () -> foodPreviewEnabled,  v -> foodPreviewEnabled = v));
+        addRenderableWidget(makeToggle("gui.animatedhealthbar.toggle_xp",             panelX2, sy + gap * 3, btnW, btnH, () -> xpEnabled,           v -> xpEnabled = v));
 
-        // Масштаб полосок
+        // Bar scale
         int scaleY = sy + gap * 8 + 6;
         addScaleRow("gui.animatedhealthbar.bar_width", panelX, scaleY, btnW,
                 () -> barWidth, v -> barWidth = v, HudConfig.MIN_BAR_WIDTH, HudConfig.MAX_BAR_WIDTH, 10);
         addScaleRow("gui.animatedhealthbar.bar_height", panelX, scaleY + gap, btnW,
                 () -> barHeight, v -> barHeight = v, HudConfig.MIN_BAR_HEIGHT, HudConfig.MAX_BAR_HEIGHT, 1);
 
-        // Кнопки Save/Cancel/Reset
+        // Save/Cancel/Reset buttons
         int btnY = scaleY + gap * 2 + 6;
         addRenderableWidget(Button.builder(Component.translatable("gui.animatedhealthbar.save"),   btn -> saveAndClose()).bounds(panelX, btnY,          btnW, btnH).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.animatedhealthbar.cancel"), btn -> cancelAndClose()).bounds(panelX, btnY + gap,  btnW, btnH).build());
@@ -138,7 +143,7 @@ public class ArmorEditorScreen extends Screen {
     }
 
     /**
-     * Обновляет override-позиции в HudHelper для рендеринга в реальном времени.
+     * Updates override positions in HudHelper for real-time rendering.
      */
     private void updateOverrides() {
         HudHelper.overrideHpX = hpX;
@@ -198,7 +203,7 @@ public class ArmorEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        // Обновляем overrides каждый кадр (для drag-and-drop в реальном времени)
+        // Update overrides every frame (for real-time drag-and-drop)
         updateOverrides();
 
         graphics.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
@@ -210,7 +215,7 @@ public class ArmorEditorScreen extends Screen {
                 Component.translatable("gui.animatedhealthbar.toggles_header"),
                 10, 20, 0xFFFFAA);
 
-        // Рисуем рамки вокруг полосок (подсказка что можно перетаскивать)
+        // Draw frames around bars (drag handles hint)
         if (hpEnabled) {
             drawBarFrame(graphics, hpX, hpY, Component.translatable("gui.animatedhealthbar.label_hp"), 0x66FF4444);
         }
@@ -222,7 +227,7 @@ public class ArmorEditorScreen extends Screen {
             drawBarFrame(graphics, mountX, mountY, Component.translatable("gui.animatedhealthbar.label_mount"), 0x66FFAA00);
         }
 
-        // Броня — превью
+        // Armor preview
         if (armorEnabled) {
             renderArmorPreview(graphics);
             int total = 4 * (iconSize + 2);
@@ -237,12 +242,12 @@ public class ArmorEditorScreen extends Screen {
     }
 
     /**
-     * Рисует рамку и подпись вокруг полоски (полоска рендерится настоящим рендерером).
+     * Draws a frame and label around a bar (the bar itself is drawn by its renderer).
      */
     private void drawBarFrame(GuiGraphics graphics, int x, int y, Component label, int frameColor) {
-        // Рамка
+        // Frame
         graphics.fill(x - 2, y - 2, x + barWidth + 2, y + barHeight + 2, frameColor);
-        // Подпись
+        // Label
         graphics.drawString(font, label, x, y - 11, 0xFFFFFFFF);
     }
 
@@ -366,10 +371,12 @@ public class ArmorEditorScreen extends Screen {
         HudConfig.ARMOR_VERTICAL.set(armorVertical);
         HudConfig.TOUGHNESS_ENABLED.set(toughnessEnabled);
         HudConfig.TOUGHNESS_TEXT_ENABLED.set(toughnessTextEnabled);
+        HudConfig.FOOD_PREVIEW_ENABLED.set(foodPreviewEnabled);
+        HudConfig.XP_ENABLED.set(xpEnabled);
         HudConfig.BAR_WIDTH.set(barWidth);
         HudConfig.BAR_HEIGHT.set(barHeight);
 
-        // Сохраняем оффсеты (абсолютная позиция → оффсет от дефолта)
+        // Save offsets (absolute position -> offset from default)
         HudConfig.HP_X_OFFSET.set(hpX - HudHelper.defaultHpX(width));
         HudConfig.HP_Y_OFFSET.set(hpY - HudHelper.defaultHpY(height));
         HudConfig.HUNGER_X_OFFSET.set(hungerX - HudHelper.defaultHungerX(width, barWidth));
@@ -401,12 +408,13 @@ public class ArmorEditorScreen extends Screen {
     private void resetToDefault() {
         hpEnabled = hpTextEnabled = hungerEnabled = hungerTextEnabled = armorEnabled = armorVertical = true;
         mountEnabled = mountTextEnabled = toughnessEnabled = toughnessTextEnabled = true;
+        foodPreviewEnabled = xpEnabled = true;
         barWidth = HudConfig.DEFAULT_BAR_WIDTH;
         barHeight = HudConfig.DEFAULT_BAR_HEIGHT;
         iconSize = HudConfig.DEFAULT_ARMOR_ICON_SIZE;
         armorMoved = false;
 
-        // Дефолтные позиции
+        // Default positions
         hpX     = HudHelper.defaultHpX(width);
         hpY     = HudHelper.defaultHpY(height);
         hungerX = HudHelper.defaultHungerX(width, barWidth);

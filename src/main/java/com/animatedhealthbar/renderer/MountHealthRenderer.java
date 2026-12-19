@@ -10,14 +10,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Рендерер полоски здоровья маунта (лошадь, верблюд и т.д.).
+ * Renderer for the mount health bar (horse, camel, etc.).
  */
 public class MountHealthRenderer {
 
     private static float displayHealth = -1f;
     private static long lastTime = 0;
 
-    // Цвет полоски маунта — тёплый оранжевый
+    // Mount bar color (warm orange)
     private static final int BAR_COLOR = 0xFFFF9922;
 
     public static void render(GuiGraphics graphics, Player player) {
