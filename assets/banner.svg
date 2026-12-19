@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#141820"/>
+      <stop offset="50%" stop-color="#1b2230"/>
+      <stop offset="100%" stop-color="#12161e"/>
+    </linearGradient>
+    <linearGradient id="hp" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d62828"/>
+      <stop offset="100%" stop-color="#f25c54"/>
+    </linearGradient>
+    <linearGradient id="food" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#d97706"/>
+      <stop offset="100%" stop-color="#facc15"/>
+    </linearGradient>
+    <linearGradient id="tough" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="100%" stop-color="#77b5fe"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="280" rx="16" fill="url(#bg)"/>
+  <rect x="2" y="2" width="1196" height="276" rx="14" fill="none" stroke="#2c3648" stroke-width="2"/>
+
+  <!-- Subtle grid -->
+  <g stroke="#222b3a" stroke-width="1" opacity="0.45">
+    <line x1="0" y1="70" x2="1200" y2="70"/>
+    <line x1="0" y1="140" x2="1200" y2="140"/>
+    <line x1="0" y1="210" x2="1200" y2="210"/>
+    <line x1="200" y1="0" x2="200" y2="280"/>
+    <line x1="400" y1="0" x2="400" y2="280"/>
+    <line x1="600" y1="0" x2="600" y2="280"/>
+    <line x1="800" y1="0" x2="800" y2="280"/>
+    <line x1="1000" y1="0" x2="1000" y2="280"/>
+  </g>
+
+  <!-- Title -->
+  <text x="600" y="98" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="54" font-weight="800" letter-spacing="1">
+    Animated Health Bar
+  </text>
+  <text x="600" y="136" text-anchor="middle" fill="#94a3b8" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="500">
+    Minecraft 1.21.1 · NeoForge · Smooth HUD Bars &amp; Editor
+  </text>
+
+  <!-- HP Bar Preview -->
+  <g transform="translate(220, 178)">
+    <rect x="-2" y="-2" width="234" height="22" rx="5" fill="#0a0a0a" opacity="0.6"/>
+    <rect x="0" y="0" width="230" height="18" rx="4" fill="#1e1e1e" stroke="#181818" stroke-width="2"/>
+    <rect x="2" y="2" width="184" height="14" rx="2" fill="url(#hp)"/>
+    <rect x="2" y="2" width="184" height="3" rx="1" fill="#ffffff" opacity="0.38"/>
+    <circle cx="48" cy="9" r="1.8" fill="#ffffff" opacity="0.8"/>
+    <circle cx="112" cy="7" r="1.5" fill="#ffffff" opacity="0.65"/>
+    <circle cx="158" cy="11" r="1.6" fill="#ffffff" opacity="0.75"/>
+  </g>
+
+  <!-- Toughness Bar Preview -->
+  <g transform="translate(485, 178)">
+    <rect x="-2" y="-2" width="234" height="22" rx="5" fill="#0a0a0a" opacity="0.6"/>
+    <rect x="0" y="0" width="230" height="18" rx="4" fill="#1e1e1e" stroke="#181818" stroke-width="2"/>
+    <rect x="2" y="2" width="138" height="14" rx="2" fill="url(#tough)"/>
+    <rect x="2" y="2" width="138" height="3" rx="1" fill="#ffffff" opacity="0.38"/>
+    <circle cx="38" cy="9" r="1.6" fill="#ffffff" opacity="0.75"/>
+    <circle cx="96" cy="10" r="1.8" fill="#ffffff" opacity="0.7"/>
+  </g>
+
+  <!-- Hunger Bar Preview -->
+  <g transform="translate(750, 178)">
+    <rect x="-2" y="-2" width="234" height="22" rx="5" fill="#0a0a0a" opacity="0.6"/>
+    <rect x="0" y="0" width="230" height="18" rx="4" fill="#1e1e1e" stroke="#181818" stroke-width="2"/>
+    <rect x="2" y="2" width="202" height="14" rx="2" fill="url(#food)"/>
+    <rect x="2" y="2" width="202" height="3" rx="1" fill="#ffffff" opacity="0.38"/>
+    <circle cx="52" cy="10" r="1.6" fill="#ffffff" opacity="0.75"/>
+    <circle cx="128" cy="7" r="1.5" fill="#ffffff" opacity="0.7"/>
+    <circle cx="176" cy="11" r="1.8" fill="#ffffff" opacity="0.8"/>
+  </g>
+
+  <!-- Labels -->
+  <text x="335" y="228" text-anchor="middle" fill="#f87171" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">HP</text>
+  <text x="600" y="228" text-anchor="middle" fill="#77b5fe" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">TOUGHNESS</text>
+  <text x="865" y="228" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">HUNGER</text>
+</svg>
