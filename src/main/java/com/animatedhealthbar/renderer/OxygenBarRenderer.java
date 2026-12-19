@@ -58,6 +58,9 @@ public class OxygenBarRenderer {
         float percent = displayAir / (float) maxAir;
         HudHelper.drawBarFill(graphics, x, y, barWidth, barHeight, BAR_COLOR, percent);
 
+        int filled = Math.round(barWidth * percent);
+        HudHelper.drawBarDots(graphics, (int)x, (int)y, filled, barHeight);
+
         // Text
         if (HudConfig.OXYGEN_TEXT_ENABLED.get()) {
             int bubbles = (int) Math.ceil(displayAir / (maxAir / 10f));

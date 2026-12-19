@@ -3,6 +3,7 @@ package com.animatedhealthbar.renderer;
 import com.animatedhealthbar.HudConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
@@ -25,6 +26,7 @@ public class XpBarRenderer {
 
     public static void render(GuiGraphics graphics, Player player) {
         if (!HudConfig.XP_ENABLED.get()) return;
+        if (player instanceof LocalPlayer localPlayer && localPlayer.jumpableVehicle() != null) return;
         Minecraft mc = Minecraft.getInstance();
 
         float target = Mth.clamp(player.experienceProgress, 0f, 1f);

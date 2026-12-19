@@ -38,9 +38,9 @@ public class HudHelper {
     public static int defaultHungerX(int screenWidth, int barWidth)  { return screenWidth / 2 + 91 - barWidth; }
     public static int defaultHungerY(int screenHeight)               { return screenHeight - 39; }
     public static int defaultOxygenX(int screenWidth, int barWidth)  { return screenWidth / 2 + 91 - barWidth; }
-    public static int defaultOxygenY(int screenHeight)               { return screenHeight - 59; }
+    public static int defaultOxygenY(int screenHeight)               { return screenHeight - 55; }
     public static int defaultMountX(int screenWidth, int barWidth)   { return screenWidth / 2 + 91 - barWidth; }
-    public static int defaultMountY(int screenHeight)                { return screenHeight - 49; }
+    public static int defaultMountY(int screenHeight)                { return screenHeight - 39; }
 
     public static void clearOverrides() {
         overrideHpX = overrideHpY = Integer.MIN_VALUE;

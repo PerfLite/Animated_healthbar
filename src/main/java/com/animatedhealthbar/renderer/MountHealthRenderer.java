@@ -57,6 +57,9 @@ public class MountHealthRenderer {
         float percent = displayHealth / maxHealth;
         HudHelper.drawBarFill(graphics, x, y, barWidth, barHeight, BAR_COLOR, percent);
 
+        int filled = Math.round(barWidth * percent);
+        HudHelper.drawBarDots(graphics, (int)x, (int)y, filled, barHeight);
+
         if (HudConfig.MOUNT_TEXT_ENABLED.get()) {
             renderText(graphics, mc, (int)x, (int)y, barWidth, currentHealth, maxHealth);
         }

@@ -102,9 +102,9 @@ public class HudEventHandler {
             return;
         }
 
-        // XP bar
+        // XP bar (hidden while riding a jumpable mount so the jump meter stays visible)
         if (name.equals(EXPERIENCE_BAR)) {
-            if (HudConfig.XP_ENABLED.get()) {
+            if (HudConfig.XP_ENABLED.get() && mc.player.jumpableVehicle() == null) {
                 event.setCanceled(true);
                 XpBarRenderer.render(event.getGuiGraphics(), player);
             }

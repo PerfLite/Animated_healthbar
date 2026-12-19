@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.minecraft.world.food.FoodProperties;
@@ -23,6 +24,11 @@ public class HungerBarRenderer {
     public static void render(GuiGraphics graphics, Player player) {
         Minecraft mc = Minecraft.getInstance();
         if (!HudConfig.HUNGER_ENABLED.get()) return;
+
+        // Hide hunger while riding a living mount (matches vanilla; editor preview still shows via override)
+        if (HudHelper.overrideHungerX == Integer.MIN_VALUE && player.getVehicle() instanceof LivingEntity) {
+            return;
+        }
 
         int barWidth  = HudConfig.BAR_WIDTH.get();
         int barHeight = HudConfig.BAR_HEIGHT.get();
