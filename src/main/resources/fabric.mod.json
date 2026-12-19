@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "animatedhealthbar",
+  "version": "${version}",
+  "name": "Animated Health Bar",
+  "description": "Replaces vanilla HUD bars with sleek animated rounded glossy bars for health, hunger, armor toughness, oxygen, mount health, and experience.",
+  "authors": [
+    "PerfLite"
+  ],
+  "contact": {
+    "sources": "https://github.com/PerfLite/Animated_healthbar"
+  },
+  "license": "MIT",
+  "icon": "icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.animatedhealthbar.AnimatedHealthBarFabricClient"
+    ]
+  },
+  "mixins": [
+    "animatedhealthbar.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
