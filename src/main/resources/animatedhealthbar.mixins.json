@@ -2,9 +2,11 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.animatedhealthbar.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "compatibilityLevel": "JAVA_25",
   "client": [
-    "GuiMixin"
+    "GuiMixin",
+    "ExperienceBarMixin",
+    "ContextualBarMixin"
   ],
   "injectors": {
     "defaultRequire": 1

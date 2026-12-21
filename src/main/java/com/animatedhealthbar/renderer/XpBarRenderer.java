@@ -2,9 +2,8 @@ package com.animatedhealthbar.renderer;
 
 import com.animatedhealthbar.HudConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 /**
@@ -24,20 +23,20 @@ public class XpBarRenderer {
     private static float displayProgress = -1f;
     private static long lastTime = 0;
 
-    public static void render(GuiGraphics graphics, Player player) {
+    public static void render(GuiGraphicsExtractor graphics, Player player) {
         if (!HudConfig.XP_ENABLED.get()) return;
         if (player instanceof LocalPlayer localPlayer && localPlayer.jumpableVehicle() != null) return;
         Minecraft mc = Minecraft.getInstance();
 
-        float target = Mth.clamp(player.experienceProgress, 0f, 1f);
+        float target = Math.clamp(player.experienceProgress, 0f, 1f);
         if (displayProgress < 0f) displayProgress = target;
 
         long now = System.currentTimeMillis();
-        float delta = Mth.clamp((now - lastTime) / 1000f, 0.016f, 0.1f);
+        float delta = Math.clamp((now - lastTime) / 1000f, 0.016f, 0.1f);
         lastTime = now;
 
         displayProgress = HudHelper.smoothHealth(displayProgress, target, delta, 4f);
-        displayProgress = Mth.clamp(displayProgress, 0f, 1f);
+        displayProgress = Math.clamp(displayProgress, 0f, 1f);
 
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
@@ -54,7 +53,7 @@ public class XpBarRenderer {
         }
     }
 
-    private static int getLevelColor(int level) {
+    public static int getLevelColor(int level) {
         if (level < 15) {
             return HudHelper.lerpColor(COLOR_LOW, COLOR_MID, level / 15f);
         }

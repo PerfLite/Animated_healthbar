@@ -2,10 +2,10 @@ package com.animatedhealthbar.renderer;
 
 import com.animatedhealthbar.HudConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 
 public class OxygenBarRenderer {
@@ -13,12 +13,12 @@ public class OxygenBarRenderer {
     private static float displayAir = -1f;
     private static long lastTime = 0;
 
-    private static final ResourceLocation VANILLA_AIR_BUBBLE = ResourceLocation.parse("hud/air");
+    private static final Identifier VANILLA_AIR_BUBBLE = Identifier.withDefaultNamespace("hud/air");
 
     // Oxygen bar color (cyan)
     private static final int BAR_COLOR = 0xFF55EEFF;
 
-    public static void render(GuiGraphics graphics, Player player) {
+    public static void render(GuiGraphicsExtractor graphics, Player player) {
         Minecraft mc = Minecraft.getInstance();
         if (!HudConfig.OXYGEN_ENABLED.get()) return;
 
@@ -35,11 +35,11 @@ public class OxygenBarRenderer {
         if (displayAir < 0) displayAir = currentAir;
 
         long now   = System.currentTimeMillis();
-        float delta = Mth.clamp((now - lastTime) / 1000f, 0.016f, 0.1f);
+        float delta = Math.clamp((now - lastTime) / 1000f, 0.016f, 0.1f);
         lastTime = now;
 
         displayAir = HudHelper.smoothHealth(displayAir, currentAir, delta, 3f);
-        displayAir = Mth.clamp(displayAir, 0, maxAir);
+        displayAir = Math.clamp(displayAir, 0, maxAir);
 
         // Position
         int sw = mc.getWindow().getGuiScaledWidth();
@@ -64,23 +64,25 @@ public class OxygenBarRenderer {
         // Text
         if (HudConfig.OXYGEN_TEXT_ENABLED.get()) {
             int bubbles = (int) Math.ceil(displayAir / (maxAir / 10f));
-            bubbles = Mth.clamp(bubbles, 0, 10);
-            String left  = String.valueOf(bubbles);
-            String right = "10";
-            int iconSize = 7, gap = 2;
+            bubbles = Math.clamp(bubbles, 0, 10);
+            Component left  = HudHelper.hudText(String.valueOf(bubbles));
+            Component right = HudHelper.hudText("10");
+            int leftW = mc.font.width(left);
+            int rightW = mc.font.width(right);
+            int iconSize = 8, gap = 2;
             float s = HudHelper.COMPACT_TEXT_SCALE;
-            int totalW = mc.font.width(left) + gap + iconSize + gap + mc.font.width(right);
+            int totalW = leftW + gap + iconSize + gap + rightW;
             float startX = x + (barWidth - totalW * s) / 2f;
             float textY  = y - mc.font.lineHeight * s - 2f;
 
-            graphics.pose().pushPose();
-            graphics.pose().translate(startX, textY, 0);
-            graphics.pose().scale(s, s, 1f);
-            graphics.drawString(mc.font, Component.literal(left), 0, 0, 0xFF55FFFF, true);
-            int iconX = mc.font.width(left) + gap;
-            graphics.blitSprite(VANILLA_AIR_BUBBLE, iconX, 0, 0, 7, 7);
-            graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, 0, 0xFF55FFFF, true);
-            graphics.pose().popPose();
+            graphics.pose().pushMatrix();
+            graphics.pose().translate(startX, textY);
+            graphics.pose().scale(s, s);
+            graphics.text(mc.font, left, 0, 0, 0xFF55FFFF, true);
+            int iconX = leftW + gap;
+            graphics.blitSprite(GuiPipeline.TEXTURED, VANILLA_AIR_BUBBLE, iconX, 0, 7, 7);
+            graphics.text(mc.font, right, iconX + iconSize + gap, 0, 0xFF55FFFF, true);
+            graphics.pose().popMatrix();
         }
     }
 }
