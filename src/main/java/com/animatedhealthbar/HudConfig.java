@@ -37,6 +37,18 @@ public class HudConfig {
     public static final int MIN_ARMOR_ICON_SIZE = 4;
     public static final int MAX_ARMOR_ICON_SIZE = 32;
 
+    public static final int DEFAULT_DOT_SPEED = 8;
+    public static final int MIN_DOT_SPEED = 0;
+    public static final int MAX_DOT_SPEED = 25;
+
+    public static final int DEFAULT_XP_LEVEL_OPACITY = 80;
+    public static final int MIN_XP_LEVEL_OPACITY = 0;
+    public static final int MAX_XP_LEVEL_OPACITY = 100;
+
+    public static final int DEFAULT_XP_LEVEL_SIZE = 15;
+    public static final int MIN_XP_LEVEL_SIZE = 10;
+    public static final int MAX_XP_LEVEL_SIZE = 32;
+
     // ===== TOGGLES =====
     public static final BooleanValue HP_ENABLED             = new BooleanValue("hp_bar", true);
     public static final BooleanValue HP_TEXT_ENABLED        = new BooleanValue("hp_text", true);
@@ -47,14 +59,23 @@ public class HudConfig {
     public static final BooleanValue MOUNT_ENABLED          = new BooleanValue("mount_bar", true);
     public static final BooleanValue MOUNT_TEXT_ENABLED     = new BooleanValue("mount_text", true);
     public static final BooleanValue ARMOR_ENABLED          = new BooleanValue("armor_icons", true);
-    public static final BooleanValue TOUGHNESS_ENABLED      = new BooleanValue("toughness_bar", true);
-    public static final BooleanValue TOUGHNESS_TEXT_ENABLED = new BooleanValue("toughness_text", true);
+    public static final BooleanValue ARMOR_TEXT_ENABLED     = new BooleanValue("armor_text", true);
+    public static final BooleanValue TOUGHNESS_ENABLED      = new BooleanValue("toughness_bar", false);
+    public static final BooleanValue TOUGHNESS_TEXT_ENABLED = new BooleanValue("toughness_text", false);
     public static final BooleanValue FOOD_PREVIEW_ENABLED   = new BooleanValue("food_preview", true);
     public static final BooleanValue XP_ENABLED             = new BooleanValue("xp_bar", true);
+    public static final BooleanValue XP_LEVEL_ENABLED       = new BooleanValue("xp_level_badge", true);
 
-    // ===== BAR SCALE =====
+    // ===== BAR SCALE & ANIMATION =====
     public static final IntValue BAR_WIDTH  = new IntValue("bar_width", DEFAULT_BAR_WIDTH, MIN_BAR_WIDTH, MAX_BAR_WIDTH);
     public static final IntValue BAR_HEIGHT = new IntValue("bar_height", DEFAULT_BAR_HEIGHT, MIN_BAR_HEIGHT, MAX_BAR_HEIGHT);
+    public static final IntValue DOT_SPEED  = new IntValue("dot_speed", DEFAULT_DOT_SPEED, MIN_DOT_SPEED, MAX_DOT_SPEED);
+
+    // ===== XP LEVEL BADGE =====
+    public static final IntValue XP_LEVEL_OPACITY  = new IntValue("xp_level_opacity", DEFAULT_XP_LEVEL_OPACITY, MIN_XP_LEVEL_OPACITY, MAX_XP_LEVEL_OPACITY);
+    public static final IntValue XP_LEVEL_SIZE     = new IntValue("xp_level_size", DEFAULT_XP_LEVEL_SIZE, MIN_XP_LEVEL_SIZE, MAX_XP_LEVEL_SIZE);
+    public static final IntValue XP_LEVEL_X_OFFSET = new IntValue("xp_level_x_offset", 0, -500, 500);
+    public static final IntValue XP_LEVEL_Y_OFFSET = new IntValue("xp_level_y_offset", 0, -500, 500);
 
     // ===== HP BAR =====
     public static final IntValue HP_X_OFFSET = new IntValue("hp_x_offset", 0, -500, 500);
@@ -90,9 +111,10 @@ public class HudConfig {
             HUNGER_ENABLED, HUNGER_TEXT_ENABLED,
             OXYGEN_ENABLED, OXYGEN_TEXT_ENABLED,
             MOUNT_ENABLED, MOUNT_TEXT_ENABLED,
-            ARMOR_ENABLED, TOUGHNESS_ENABLED, TOUGHNESS_TEXT_ENABLED,
-            FOOD_PREVIEW_ENABLED, XP_ENABLED,
-            BAR_WIDTH, BAR_HEIGHT,
+            ARMOR_ENABLED, ARMOR_TEXT_ENABLED, TOUGHNESS_ENABLED, TOUGHNESS_TEXT_ENABLED,
+            FOOD_PREVIEW_ENABLED, XP_ENABLED, XP_LEVEL_ENABLED,
+            BAR_WIDTH, BAR_HEIGHT, DOT_SPEED,
+            XP_LEVEL_OPACITY, XP_LEVEL_SIZE, XP_LEVEL_X_OFFSET, XP_LEVEL_Y_OFFSET,
             HP_X_OFFSET, HP_Y_OFFSET,
             HUNGER_X_OFFSET, HUNGER_Y_OFFSET,
             OXYGEN_X_OFFSET, OXYGEN_Y_OFFSET,

@@ -1,11 +1,15 @@
 package com.animatedhealthbar.renderer;
 
 import com.animatedhealthbar.AnimatedHealthBarFabricClient;
+import com.animatedhealthbar.HudConfig;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Items;
@@ -21,16 +25,18 @@ import java.util.Set;
  */
 public class HudHelper {
 
-    // Running dots animation (shared between HP and Hunger)
+    // Running dots animation (shared across all bars)
     private static final int DOT_LOOP_SPAN = 64;
     public static float dotOffset = 0f;
     public static long lastUpdateTime = 0;
+    private static long lastDotTickTime = 0L;
 
     // === Editor position overrides ===
     public static int overrideHpX = Integer.MIN_VALUE, overrideHpY = Integer.MIN_VALUE;
     public static int overrideHungerX = Integer.MIN_VALUE, overrideHungerY = Integer.MIN_VALUE;
     public static int overrideOxygenX = Integer.MIN_VALUE, overrideOxygenY = Integer.MIN_VALUE;
     public static int overrideMountX = Integer.MIN_VALUE, overrideMountY = Integer.MIN_VALUE;
+    public static int overrideXpLevelX = Integer.MIN_VALUE, overrideXpLevelY = Integer.MIN_VALUE;
 
     // === Default bar positions (single source of truth for renderers and editor) ===
     public static int defaultHpX(int screenWidth)                    { return screenWidth / 2 - 91; }
@@ -41,17 +47,39 @@ public class HudHelper {
     public static int defaultOxygenY(int screenHeight)               { return screenHeight - 55; }
     public static int defaultMountX(int screenWidth, int barWidth)   { return screenWidth / 2 + 91 - barWidth; }
     public static int defaultMountY(int screenHeight)                { return screenHeight - 39; }
+    public static int defaultXpLevelX(int screenWidth)               { return screenWidth / 2; }
+    public static int defaultXpLevelY(int screenHeight)              { return screenHeight - 36; }
 
     public static void clearOverrides() {
         overrideHpX = overrideHpY = Integer.MIN_VALUE;
         overrideHungerX = overrideHungerY = Integer.MIN_VALUE;
         overrideOxygenX = overrideOxygenY = Integer.MIN_VALUE;
         overrideMountX = overrideMountY = Integer.MIN_VALUE;
+        overrideXpLevelX = overrideXpLevelY = Integer.MIN_VALUE;
     }
 
     public static void updateAnimation(float delta) {
-        dotOffset -= delta * 3.5f;
+        float speed = HudConfig.DOT_SPEED.get();
+        if (speed <= 0f) return;
+        dotOffset -= delta * speed;
         if (dotOffset < 0) dotOffset += DOT_LOOP_SPAN;
+    }
+
+    /**
+     * Advances dot animation once per frame based on wall clock,
+     * independent of whether the HP bar is enabled.
+     */
+    public static void tickAnimation() {
+        long now = System.currentTimeMillis();
+        if (lastDotTickTime == 0L) {
+            lastDotTickTime = now;
+            return;
+        }
+        long elapsedMs = now - lastDotTickTime;
+        if (elapsedMs < 4L) return;
+        lastDotTickTime = now;
+        float delta = Mth.clamp(elapsedMs / 1000f, 0.004f, 0.1f);
+        updateAnimation(delta);
     }
 
     public static ResourceLocation texture(String name) {
@@ -188,6 +216,7 @@ public class HudHelper {
      */
     public static void drawBarDots(GuiGraphics graphics,
                                     int x, int y, int filledWidth, int height) {
+        tickAnimation();
         int innerW = filledWidth - DOTS_INSET_PX * 2;
         if (innerW <= 0 || height < 2) return;
 
@@ -299,7 +328,59 @@ public class HudHelper {
                 width, height, textureWidth, textureHeight);
     }
 
-    public static final ResourceLocation BAR_BG_ROUNDED   = texture("bar_bg_rounded");
-    public static final ResourceLocation BAR_FILL_ROUNDED = texture("bar_fill_rounded");
-    public static final ResourceLocation DOT_CIRCLE       = texture("dot_circle");
+    public static void drawXpDiamond(GuiGraphics graphics, float centerX, float centerY,
+                                     float size, int accentColor, float opacity) {
+        int[] sizeArr = getTextureSize(XP_DIAMOND_BG);
+        if (sizeArr == null || sizeArr[0] <= 0 || sizeArr[1] <= 0) return;
+        ensureLinearFilter(XP_DIAMOND_BG);
+        ensureLinearFilter(XP_DIAMOND_BORDER);
+
+        int texW = sizeArr[0];
+        int texH = sizeArr[1];
+        float scale = size / texW;
+        float drawX = centerX - size / 2f;
+        float drawY = centerY - size / 2f;
+        float alpha = Mth.clamp(opacity, 0f, 1f);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        if (alpha > 0.01f) {
+            RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
+            graphics.pose().pushPose();
+            graphics.pose().translate(drawX, drawY, 0f);
+            graphics.pose().scale(scale, scale, 1f);
+            graphics.blit(XP_DIAMOND_BG, 0, 0, 0f, 0f, texW, texH, texW, texH);
+            graphics.pose().popPose();
+        }
+
+        if (alpha > 0.01f) {
+            float r = ((accentColor >>> 16) & 0xFF) / 255f;
+            float g = ((accentColor >>> 8) & 0xFF) / 255f;
+            float b = (accentColor & 0xFF) / 255f;
+            RenderSystem.setShaderColor(r, g, b, Math.min(1f, alpha * 0.95f + 0.05f));
+            graphics.pose().pushPose();
+            graphics.pose().translate(drawX, drawY, 0f);
+            graphics.pose().scale(scale, scale, 1f);
+            graphics.blit(XP_DIAMOND_BORDER, 0, 0, 0f, 0f, texW, texH, texW, texH);
+            graphics.pose().popPose();
+        }
+
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+        RenderSystem.disableBlend();
+    }
+
+    public static final ResourceLocation HUD_FONT =
+            ResourceLocation.fromNamespaceAndPath(AnimatedHealthBarFabricClient.MODID, "hud");
+
+    /** Creates a text component using the bundled bold HUD TTF font. */
+    public static MutableComponent hudText(String text) {
+        return Component.literal(text).withStyle(Style.EMPTY.withFont(HUD_FONT));
+    }
+
+    public static final ResourceLocation BAR_BG_ROUNDED    = texture("bar_bg_rounded");
+    public static final ResourceLocation BAR_FILL_ROUNDED  = texture("bar_fill_rounded");
+    public static final ResourceLocation DOT_CIRCLE        = texture("dot_circle");
+    public static final ResourceLocation XP_DIAMOND_BG     = texture("xp_diamond_bg");
+    public static final ResourceLocation XP_DIAMOND_BORDER = texture("xp_diamond_border");
 }

@@ -8,6 +8,7 @@ import com.animatedhealthbar.renderer.HungerBarRenderer;
 import com.animatedhealthbar.renderer.MountHealthRenderer;
 import com.animatedhealthbar.renderer.OxygenBarRenderer;
 import com.animatedhealthbar.renderer.XpBarRenderer;
+import com.animatedhealthbar.renderer.XpLevelRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
@@ -56,11 +57,6 @@ public class GuiMixin {
         // When all four survival bars are managed by our mod, cancel the vanilla method once
         // and render them together cleanly (including the inline vanilla air bubbles).
         if (hp && hunger && armor && oxygen) {
-            long now = System.currentTimeMillis();
-            float delta = Mth.clamp((now - animatedhealthbar$lastAnimTime) / 1000f, 0.016f, 0.1f);
-            HudHelper.updateAnimation(delta);
-            animatedhealthbar$lastAnimTime = now;
-
             HealthBarRenderer.render(graphics, player);
             HungerBarRenderer.render(graphics, player);
             ArmorRenderer.render(graphics, player);
@@ -77,14 +73,11 @@ public class GuiMixin {
             CallbackInfo ci) {
         if (!animatedhealthbar$canRenderCustom() || !HudConfig.HP_ENABLED.get()) return;
 
-        long now = System.currentTimeMillis();
-        float delta = Mth.clamp((now - animatedhealthbar$lastAnimTime) / 1000f, 0.016f, 0.1f);
-        HudHelper.updateAnimation(delta);
-        animatedhealthbar$lastAnimTime = now;
-
         HealthBarRenderer.render(graphics, player);
         ci.cancel();
     }
+
+    @Unique private static boolean animatedhealthbar$armorShifted = false;
 
     @Inject(method = "renderArmor", at = @At("HEAD"), cancellable = true)
     private static void animatedhealthbar$renderArmor(
@@ -94,10 +87,27 @@ public class GuiMixin {
         if (mc.player == null || mc.options.hideGui || mc.gameMode == null) return;
         GameType mode = mc.gameMode.getPlayerMode();
         if (mode == GameType.SPECTATOR || mode == GameType.CREATIVE) return;
-        if (!HudConfig.ARMOR_ENABLED.get()) return;
+        if (HudConfig.ARMOR_ENABLED.get()) {
+            ArmorRenderer.render(graphics, player);
+            ci.cancel();
+            return;
+        }
+        // Keep vanilla armor icons above our compact HP numbers when custom armor is disabled
+        if (HudConfig.HP_ENABLED.get() && HudConfig.HP_TEXT_ENABLED.get()) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, -8, 0);
+            animatedhealthbar$armorShifted = true;
+        }
+    }
 
-        ArmorRenderer.render(graphics, player);
-        ci.cancel();
+    @Inject(method = "renderArmor", at = @At("RETURN"))
+    private static void animatedhealthbar$renderArmorReturn(
+            GuiGraphics graphics, Player player, int y, int heartRows,
+            int height, int x, CallbackInfo ci) {
+        if (animatedhealthbar$armorShifted) {
+            graphics.pose().popPose();
+            animatedhealthbar$armorShifted = false;
+        }
     }
 
     @Inject(method = "renderFood", at = @At("HEAD"), cancellable = true)
@@ -126,6 +136,17 @@ public class GuiMixin {
         Player player = minecraft.player;
         if (player != null) {
             XpBarRenderer.render(graphics, player);
+        }
+        ci.cancel();
+    }
+
+    @Inject(method = "renderExperienceLevel", at = @At("HEAD"), cancellable = true)
+    private void animatedhealthbar$renderExperienceLevel(GuiGraphics graphics, net.minecraft.client.DeltaTracker deltaTracker, CallbackInfo ci) {
+        if (!animatedhealthbar$canRenderCustom() || !HudConfig.XP_LEVEL_ENABLED.get()) return;
+
+        Player player = minecraft.player;
+        if (player != null) {
+            XpLevelRenderer.render(graphics, player);
         }
         ci.cancel();
     }
