@@ -22,6 +22,7 @@ public class HudEventHandler {
     private static final ResourceLocation AIR            = ResourceLocation.parse("minecraft:air_level");
     private static final ResourceLocation VEHICLE_HEALTH = ResourceLocation.parse("minecraft:vehicle_health");
     private static final ResourceLocation EXPERIENCE_BAR = ResourceLocation.parse("minecraft:experience_bar");
+    private static final ResourceLocation EXPERIENCE_LEVEL = ResourceLocation.parse("minecraft:experience_level");
 
     // AppleSkin layers
     private static final ResourceLocation APPLESKIN_HEALTH_OFFSET   = ResourceLocation.parse("appleskin:health_offset");
@@ -51,10 +52,6 @@ public class HudEventHandler {
         if (name.equals(HEALTH)) {
             if (HudConfig.HP_ENABLED.get()) {
                 event.setCanceled(true);
-                long now = System.currentTimeMillis();
-                float delta = Mth.clamp((now - lastAnimTime) / 1000f, 0.016f, 0.1f);
-                HudHelper.updateAnimation(delta);
-                lastAnimTime = now;
                 HealthBarRenderer.render(event.getGuiGraphics(), player);
             } else {
                 // Custom bar disabled — offset vanilla render via PoseStack
@@ -77,6 +74,8 @@ public class HudEventHandler {
             if (HudConfig.ARMOR_ENABLED.get()) {
                 event.setCanceled(true);
                 ArmorRenderer.render(event.getGuiGraphics(), player);
+            } else if (HudConfig.HP_ENABLED.get()) {
+                applyVanillaOffset(event.getGuiGraphics(), 0, getVanillaArmorOffsetY());
             }
             return;
         }
@@ -107,6 +106,15 @@ public class HudEventHandler {
             if (HudConfig.XP_ENABLED.get() && mc.player.jumpableVehicle() == null) {
                 event.setCanceled(true);
                 XpBarRenderer.render(event.getGuiGraphics(), player);
+            }
+            return;
+        }
+
+        // XP level diamond badge
+        if (name.equals(EXPERIENCE_LEVEL)) {
+            if (HudConfig.XP_LEVEL_ENABLED.get()) {
+                event.setCanceled(true);
+                XpLevelRenderer.render(event.getGuiGraphics(), player);
             }
             return;
         }
@@ -143,6 +151,8 @@ public class HudEventHandler {
         // Restore translate only when our bar is disabled and an offset was applied
         if (name.equals(HEALTH) && !HudConfig.HP_ENABLED.get()) {
             restoreVanillaOffset(event.getGuiGraphics(), HudConfig.HP_X_OFFSET.get(), HudConfig.HP_Y_OFFSET.get());
+        } else if (name.equals(ARMOR) && !HudConfig.ARMOR_ENABLED.get() && HudConfig.HP_ENABLED.get()) {
+            restoreVanillaOffset(event.getGuiGraphics(), 0, getVanillaArmorOffsetY());
         } else if (name.equals(FOOD) && !HudConfig.HUNGER_ENABLED.get()) {
             restoreVanillaOffset(event.getGuiGraphics(), HudConfig.HUNGER_X_OFFSET.get(), HudConfig.HUNGER_Y_OFFSET.get());
         } else if (name.equals(AIR) && !HudConfig.OXYGEN_ENABLED.get()) {
@@ -150,6 +160,10 @@ public class HudEventHandler {
         } else if (name.equals(VEHICLE_HEALTH) && !HudConfig.MOUNT_ENABLED.get()) {
             restoreVanillaOffset(event.getGuiGraphics(), HudConfig.MOUNT_X_OFFSET.get(), HudConfig.MOUNT_Y_OFFSET.get());
         }
+    }
+
+    private static int getVanillaArmorOffsetY() {
+        return HudConfig.HP_TEXT_ENABLED.get() ? -18 : -10;
     }
 
     private static void restoreVanillaOffset(GuiGraphics graphics, int offsetX, int offsetY) {

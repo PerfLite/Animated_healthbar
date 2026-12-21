@@ -51,7 +51,6 @@ public class HealthBarRenderer {
 
         long now   = System.currentTimeMillis();
         float delta = Mth.clamp((now - HudHelper.lastUpdateTime) / 1000f, 0.016f, 0.1f);
-        HudHelper.updateAnimation(delta);
         HudHelper.lastUpdateTime = now;
 
         displayHealth = HudHelper.smoothHealth(displayHealth, currentHealth, delta, 2.5f);
@@ -139,22 +138,24 @@ public class HealthBarRenderer {
     private static void renderText(GuiGraphics graphics, Minecraft mc,
                                     int x, int y, int barWidth,
                                     float current, float max) {
-        String left  = String.valueOf((int)Math.ceil(current));
-        String right = String.valueOf((int)max);
-        int iconSize = 8, gap = 2;
+        Component left  = HudHelper.hudText(String.valueOf((int)Math.ceil(current)));
+        Component right = HudHelper.hudText(String.valueOf((int)max));
+        int leftW = mc.font.width(left);
+        int rightW = mc.font.width(right);
+        int iconSize = 9, gap = 2;
         float s = HudHelper.COMPACT_TEXT_SCALE;
-        int totalW = mc.font.width(left) + gap + iconSize + gap + mc.font.width(right);
+        int totalW = leftW + gap + iconSize + gap + rightW;
         float startX = x + (barWidth - totalW * s) / 2f;
         float textY  = y - mc.font.lineHeight * s - 2f;
 
         graphics.pose().pushPose();
         graphics.pose().translate(startX, textY, 0);
         graphics.pose().scale(s, s, 1f);
-        graphics.drawString(mc.font, Component.literal(left), 0, 0, 0xFFFF6666, true);
-        int iconX = mc.font.width(left) + gap;
+        graphics.drawString(mc.font, left, 0, 0, 0xFFFF6666, true);
+        int iconX = leftW + gap;
         graphics.blitSprite(ResourceLocation.withDefaultNamespace("hud/heart/full"),
                 iconX, 0, 0, iconSize, iconSize);
-        graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, 0, 0xFFFF6666, true);
+        graphics.drawString(mc.font, right, iconX + iconSize + gap, 0, 0xFFFF6666, true);
         graphics.pose().popPose();
     }
 

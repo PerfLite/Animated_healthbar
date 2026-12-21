@@ -54,7 +54,7 @@ public class XpBarRenderer {
         }
     }
 
-    private static int getLevelColor(int level) {
+    public static int getLevelColor(int level) {
         if (level < 15) {
             return HudHelper.lerpColor(COLOR_LOW, COLOR_MID, level / 15f);
         }

@@ -65,21 +65,23 @@ public class OxygenBarRenderer {
         if (HudConfig.OXYGEN_TEXT_ENABLED.get()) {
             int bubbles = (int) Math.ceil(displayAir / (maxAir / 10f));
             bubbles = Mth.clamp(bubbles, 0, 10);
-            String left  = String.valueOf(bubbles);
-            String right = "10";
-            int iconSize = 7, gap = 2;
+            Component left  = HudHelper.hudText(String.valueOf(bubbles));
+            Component right = HudHelper.hudText("10");
+            int leftW = mc.font.width(left);
+            int rightW = mc.font.width(right);
+            int iconSize = 8, gap = 2;
             float s = HudHelper.COMPACT_TEXT_SCALE;
-            int totalW = mc.font.width(left) + gap + iconSize + gap + mc.font.width(right);
+            int totalW = leftW + gap + iconSize + gap + rightW;
             float startX = x + (barWidth - totalW * s) / 2f;
             float textY  = y - mc.font.lineHeight * s - 2f;
 
             graphics.pose().pushPose();
             graphics.pose().translate(startX, textY, 0);
             graphics.pose().scale(s, s, 1f);
-            graphics.drawString(mc.font, Component.literal(left), 0, 0, 0xFF55FFFF, true);
-            int iconX = mc.font.width(left) + gap;
+            graphics.drawString(mc.font, left, 0, 0, 0xFF55FFFF, true);
+            int iconX = leftW + gap;
             graphics.blitSprite(VANILLA_AIR_BUBBLE, iconX, 0, 0, 7, 7);
-            graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, 0, 0xFF55FFFF, true);
+            graphics.drawString(mc.font, right, iconX + iconSize + gap, 0, 0xFF55FFFF, true);
             graphics.pose().popPose();
         }
     }

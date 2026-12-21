@@ -21,6 +21,7 @@ public class ArmorRenderer {
         EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
 
+    private static final int ARMOR_TEXT_COLOR     = 0xFFD9E2EC;
     private static final int TOUGHNESS_BAR_COLOR  = 0xFF77B5FE;
     private static final int TOUGHNESS_TEXT_COLOR = 0xFFAAD4FF;
     private static final float BASE_MAX_TOUGHNESS = 20f;
@@ -32,8 +33,9 @@ public class ArmorRenderer {
         if (!HudConfig.ARMOR_ENABLED.get()) return;
         if (ArmorEditorScreen.isEditing) return;
 
+        int armorValue = player.getArmorValue();
         float toughness = (float) player.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
-        boolean hasArmor = player.getArmorValue() > 0;
+        boolean hasArmor = armorValue > 0;
         if (!hasArmor && toughness <= 0f) {
             displayToughness = -1f;
             return;
@@ -74,13 +76,42 @@ public class ArmorRenderer {
             }
         }
 
+        boolean showArmorText = hasArmor && HudConfig.ARMOR_TEXT_ENABLED.get();
+        int toughnessYOffset = 0;
+        if (showArmorText) {
+            toughnessYOffset = renderArmorValue(graphics, mc, startX, startY, iconSize, vertical, armorValue);
+        }
+
         boolean showBar = HudConfig.TOUGHNESS_ENABLED.get();
         boolean showText = HudConfig.TOUGHNESS_TEXT_ENABLED.get();
         if ((showBar || showText) && toughness > 0f) {
-            renderToughness(graphics, mc, startX, startY, iconSize, vertical, toughness, showBar, showText);
+            renderToughness(graphics, mc, startX, startY - toughnessYOffset, iconSize, vertical, toughness, showBar, showText);
         } else {
             displayToughness = -1f;
         }
+    }
+
+    public static int renderArmorValue(GuiGraphics graphics, Minecraft mc,
+                                       int startX, int startY, int iconSize,
+                                       boolean vertical, int armorValue) {
+        String text = armorValue <= 20 ? armorValue + "/20" : String.valueOf(armorValue);
+        Component textComp = HudHelper.hudText(text);
+        float textScale = HudHelper.COMPACT_TEXT_SCALE;
+        float scaledW = mc.font.width(textComp) * textScale;
+        float scaledH = mc.font.lineHeight * textScale;
+        float centerX = vertical
+                ? startX + iconSize / 2f
+                : startX + (iconSize * 4 + 2 * 3) / 2f;
+        float textX = Math.max(2f, centerX - scaledW / 2f);
+        float textY = startY - 2f - scaledH;
+
+        graphics.pose().pushPose();
+        graphics.pose().translate(textX, textY, 0);
+        graphics.pose().scale(textScale, textScale, 1f);
+        graphics.drawString(mc.font, textComp, 0, 0, ARMOR_TEXT_COLOR, true);
+        graphics.pose().popPose();
+
+        return (int) Math.ceil(scaledH) + 2;
     }
 
     public static void renderToughness(GuiGraphics graphics, Minecraft mc,
@@ -113,8 +144,9 @@ public class ArmorRenderer {
             String text = (toughness % 1f == 0f)
                     ? String.valueOf((int) toughness)
                     : String.format("%.1f", toughness);
-            float textScale = Mth.clamp(iconSize / 12f, 0.65f, 1.0f);
-            float scaledW = mc.font.width(text) * textScale;
+            Component textComp = HudHelper.hudText(text);
+            float textScale = HudHelper.COMPACT_TEXT_SCALE;
+            float scaledW = mc.font.width(textComp) * textScale;
             float scaledH = mc.font.lineHeight * textScale;
             float centerX = vertical
                     ? (showBar ? barX + barWidth / 2f : startX + iconSize / 2f)
@@ -126,7 +158,7 @@ public class ArmorRenderer {
             graphics.pose().pushPose();
             graphics.pose().translate(textX, textY, 0);
             graphics.pose().scale(textScale, textScale, 1f);
-            graphics.drawString(mc.font, Component.literal(text), 0, 0, TOUGHNESS_TEXT_COLOR, true);
+            graphics.drawString(mc.font, textComp, 0, 0, TOUGHNESS_TEXT_COLOR, true);
             graphics.pose().popPose();
         }
     }

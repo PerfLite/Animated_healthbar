@@ -125,22 +125,24 @@ public class HungerBarRenderer {
     private static void renderText(GuiGraphics graphics, Minecraft mc,
                                     int x, int y, int barWidth,
                                     float currentHunger, float maxHunger) {
-        String left  = String.valueOf((int) currentHunger);
-        String right = String.valueOf((int) maxHunger);
+        Component left  = HudHelper.hudText(String.valueOf((int) currentHunger));
+        Component right = HudHelper.hudText(String.valueOf((int) maxHunger));
+        int leftW = mc.font.width(left);
+        int rightW = mc.font.width(right);
 
-        int iconSize = 8, gap = 2;
+        int iconSize = 9, gap = 2;
         float s = HudHelper.COMPACT_TEXT_SCALE;
-        int totalW = mc.font.width(left) + gap + iconSize + gap + mc.font.width(right);
+        int totalW = leftW + gap + iconSize + gap + rightW;
         float startX = x + (barWidth - totalW * s) / 2f;
         float textY  = y - mc.font.lineHeight * s - 2f;
 
         graphics.pose().pushPose();
         graphics.pose().translate(startX, textY, 0);
         graphics.pose().scale(s, s, 1f);
-        graphics.drawString(mc.font, Component.literal(left), 0, 0, 0xFFFFAA00, true);
-        int iconX = mc.font.width(left) + gap;
+        graphics.drawString(mc.font, left, 0, 0, 0xFFFFAA00, true);
+        int iconX = leftW + gap;
         HudHelper.drawSteakIcon(graphics, iconX, 0, iconSize);
-        graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, 0, 0xFFFFAA00, true);
+        graphics.drawString(mc.font, right, iconX + iconSize + gap, 0, 0xFFFFAA00, true);
         graphics.pose().popPose();
     }
 }
