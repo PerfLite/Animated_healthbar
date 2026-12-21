@@ -6,7 +6,7 @@ license = "MIT"
 modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
-logoFile = "icon.png"
+iconFile = "icon.png"
 description = '''
 Smooth animated health and hunger bars with potion effect colors.
 '''

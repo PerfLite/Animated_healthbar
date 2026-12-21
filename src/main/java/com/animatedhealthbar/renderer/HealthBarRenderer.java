@@ -2,10 +2,10 @@ package com.animatedhealthbar.renderer;
 
 import com.animatedhealthbar.HudConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
@@ -37,7 +37,7 @@ public class HealthBarRenderer {
     private static int targetBarColor  = BAR_COLOR_NORMAL;
     private static float colorLerp = 1f;
 
-    public static void render(GuiGraphics graphics, Player player) {
+    public static void render(GuiGraphicsExtractor graphics, Player player) {
         Minecraft mc = Minecraft.getInstance();
         if (!HudConfig.HP_ENABLED.get()) return;
 
@@ -50,12 +50,11 @@ public class HealthBarRenderer {
         if (displayHealth < 0) displayHealth = currentHealth;
 
         long now   = System.currentTimeMillis();
-        float delta = Mth.clamp((now - HudHelper.lastUpdateTime) / 1000f, 0.016f, 0.1f);
-        HudHelper.updateAnimation(delta);
+        float delta = Math.clamp((now - HudHelper.lastUpdateTime) / 1000f, 0.016f, 0.1f);
         HudHelper.lastUpdateTime = now;
 
         displayHealth = HudHelper.smoothHealth(displayHealth, currentHealth, delta, 2.5f);
-        displayHealth = Mth.clamp(displayHealth, 0, maxHealth);
+        displayHealth = Math.clamp(displayHealth, 0, maxHealth);
 
         float healthPercent = currentHealth / maxHealth;
         if (healthPercent <= LOW_HP_THRESHOLD && healthPercent > 0) {
@@ -108,10 +107,10 @@ public class HealthBarRenderer {
         float afterDotHp = predictHealthAfterEffects(player, currentHealth);
         if (afterDotHp < currentHealth) {
             float pulse = 0.45f + 0.35f * (float) (0.5 + 0.5 * Math.sin(now / 220.0));
-            int alpha = Mth.clamp(Math.round(pulse * 255f), 0, 255);
+            int alpha = Math.clamp(Math.round(pulse * 255f), 0, 255);
             int riskRgb = player.hasEffect(MobEffects.WITHER) ? 0xAA4466 : 0x227711;
             HudHelper.drawBarFill(graphics, x, renderY, barWidth, barHeight, (alpha << 24) | riskRgb, displayPercent);
-            float safePercent = Mth.clamp(Math.min(displayHealth, afterDotHp) / maxHealth, 0f, 1f);
+            float safePercent = Math.clamp(Math.min(displayHealth, afterDotHp) / maxHealth, 0f, 1f);
             if (safePercent > 0f) {
                 HudHelper.drawBarFill(graphics, x, renderY, barWidth, barHeight, currentBarColor, safePercent);
             }
@@ -136,26 +135,28 @@ public class HealthBarRenderer {
         }
     }
 
-    private static void renderText(GuiGraphics graphics, Minecraft mc,
+    private static void renderText(GuiGraphicsExtractor graphics, Minecraft mc,
                                     int x, int y, int barWidth,
                                     float current, float max) {
-        String left  = String.valueOf((int)Math.ceil(current));
-        String right = String.valueOf((int)max);
-        int iconSize = 8, gap = 2;
+        Component left  = HudHelper.hudText(String.valueOf((int)Math.ceil(current)));
+        Component right = HudHelper.hudText(String.valueOf((int)max));
+        int leftW = mc.font.width(left);
+        int rightW = mc.font.width(right);
+        int iconSize = 9, gap = 2;
         float s = HudHelper.COMPACT_TEXT_SCALE;
-        int totalW = mc.font.width(left) + gap + iconSize + gap + mc.font.width(right);
+        int totalW = leftW + gap + iconSize + gap + rightW;
         float startX = x + (barWidth - totalW * s) / 2f;
         float textY  = y - mc.font.lineHeight * s - 2f;
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(startX, textY, 0);
-        graphics.pose().scale(s, s, 1f);
-        graphics.drawString(mc.font, Component.literal(left), 0, 0, 0xFFFF6666, true);
-        int iconX = mc.font.width(left) + gap;
-        graphics.blitSprite(ResourceLocation.withDefaultNamespace("hud/heart/full"),
-                iconX, 0, 0, iconSize, iconSize);
-        graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, 0, 0xFFFF6666, true);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(startX, textY);
+        graphics.pose().scale(s, s);
+        graphics.text(mc.font, left, 0, 0, 0xFFFF6666, true);
+        int iconX = leftW + gap;
+        graphics.blitSprite(GuiPipeline.TEXTURED, Identifier.withDefaultNamespace("hud/heart/full"),
+                iconX, 0, iconSize, iconSize);
+        graphics.text(mc.font, right, iconX + iconSize + gap, 0, 0xFFFF6666, true);
+        graphics.pose().popMatrix();
     }
 
     /** Predicts remaining health after active Poison and Wither durations complete. */

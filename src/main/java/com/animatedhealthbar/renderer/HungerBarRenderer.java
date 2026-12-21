@@ -2,9 +2,9 @@ package com.animatedhealthbar.renderer;
 
 import com.animatedhealthbar.HudConfig;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
@@ -21,7 +21,7 @@ public class HungerBarRenderer {
     private static final int COLOR_SATIATED   = 0xFFFFCC00; // gold (max saturation)
     private static final int COLOR_EXHAUSTED  = 0xFF553300; // very dark (hunger < 6)
 
-    public static void render(GuiGraphics graphics, Player player) {
+    public static void render(GuiGraphicsExtractor graphics, Player player) {
         Minecraft mc = Minecraft.getInstance();
         if (!HudConfig.HUNGER_ENABLED.get()) return;
 
@@ -41,11 +41,11 @@ public class HungerBarRenderer {
         if (displayHunger < 0) displayHunger = currentHunger;
 
         long now   = System.currentTimeMillis();
-        float delta = Mth.clamp((now - lastTime) / 1000f, 0.016f, 0.1f);
+        float delta = Math.clamp((now - lastTime) / 1000f, 0.016f, 0.1f);
         lastTime = now;
 
         displayHunger = HudHelper.smoothHealth(displayHunger, currentHunger, delta, 2.5f);
-        displayHunger = Mth.clamp(displayHunger, 0, maxHunger);
+        displayHunger = Math.clamp(displayHunger, 0, maxHunger);
 
         // Position
         int sw = mc.getWindow().getGuiScaledWidth();
@@ -86,7 +86,7 @@ public class HungerBarRenderer {
         }
     }
 
-    private static void renderFoodPreview(GuiGraphics graphics, Player player,
+    private static void renderFoodPreview(GuiGraphicsExtractor graphics, Player player,
                                           float x, float y, int barWidth, int barHeight,
                                           float currentHunger, float maxHunger, long now) {
         FoodProperties food = getHeldFood(player);
@@ -96,17 +96,17 @@ public class HungerBarRenderer {
         if (previewHunger <= currentHunger) return;
 
         float pulse = 0.30f + 0.25f * (float) (0.5 + 0.5 * Math.sin(now / 260.0));
-        int alpha = Mth.clamp(Math.round(pulse * 255f), 0, 255);
+        int alpha = Math.clamp(Math.round(pulse * 255f), 0, 255);
         int previewColor = (alpha << 24) | 0xFFDD44;
         HudHelper.drawBarFill(graphics, x, y, barWidth, barHeight, previewColor, previewHunger / maxHunger);
     }
 
     private static FoodProperties getHeldFood(Player player) {
         ItemStack main = player.getMainHandItem();
-        FoodProperties props = main.getFoodProperties(player);
+        FoodProperties props = main.get(DataComponents.FOOD);
         if (props != null) return props;
         ItemStack off = player.getOffhandItem();
-        return off.getFoodProperties(player);
+        return off.get(DataComponents.FOOD);
     }
 
     private static int getSaturationColor(float saturation, float hunger) {
@@ -118,29 +118,31 @@ public class HungerBarRenderer {
         // Otherwise — saturation gradient
         float effectiveSat = Math.min(saturation, hunger);
         float maxSat = Math.max(hunger, 1f);
-        float satPercent = Mth.clamp(effectiveSat / maxSat, 0f, 1f);
+        float satPercent = Math.clamp(effectiveSat / maxSat, 0f, 1f);
         return HudHelper.lerpColor(COLOR_HUNGRY, COLOR_SATIATED, satPercent);
     }
 
-    private static void renderText(GuiGraphics graphics, Minecraft mc,
+    private static void renderText(GuiGraphicsExtractor graphics, Minecraft mc,
                                     int x, int y, int barWidth,
                                     float currentHunger, float maxHunger) {
-        String left  = String.valueOf((int) currentHunger);
-        String right = String.valueOf((int) maxHunger);
+        Component left  = HudHelper.hudText(String.valueOf((int) currentHunger));
+        Component right = HudHelper.hudText(String.valueOf((int) maxHunger));
+        int leftW = mc.font.width(left);
+        int rightW = mc.font.width(right);
 
-        int iconSize = 8, gap = 2;
+        int iconSize = 9, gap = 2;
         float s = HudHelper.COMPACT_TEXT_SCALE;
-        int totalW = mc.font.width(left) + gap + iconSize + gap + mc.font.width(right);
+        int totalW = leftW + gap + iconSize + gap + rightW;
         float startX = x + (barWidth - totalW * s) / 2f;
         float textY  = y - mc.font.lineHeight * s - 2f;
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(startX, textY, 0);
-        graphics.pose().scale(s, s, 1f);
-        graphics.drawString(mc.font, Component.literal(left), 0, 0, 0xFFFFAA00, true);
-        int iconX = mc.font.width(left) + gap;
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(startX, textY);
+        graphics.pose().scale(s, s);
+        graphics.text(mc.font, left, 0, 0, 0xFFFFAA00, true);
+        int iconX = leftW + gap;
         HudHelper.drawSteakIcon(graphics, iconX, 0, iconSize);
-        graphics.drawString(mc.font, Component.literal(right), iconX + iconSize + gap, 0, 0xFFFFAA00, true);
-        graphics.pose().popPose();
+        graphics.text(mc.font, right, iconX + iconSize + gap, 0, 0xFFFFAA00, true);
+        graphics.pose().popMatrix();
     }
 }
