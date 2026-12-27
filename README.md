@@ -14,7 +14,8 @@
 </p>
 
 <p>
-  <a href="https://modrinth.com/mod/animated-health-bar"><b>🟢 Modrinth</b></a>
+  <a href="https://modrinth.com/mod/animated-health-bar"><img src="https://img.shields.io/modrinth/dt/animated-health-bar?style=flat-square&logo=modrinth&label=downloads&color=00AF5C" alt="Modrinth downloads"></a>
+  <a href="https://www.curseforge.com/projects/1549696"><img src="https://img.shields.io/curseforge/dt/1549696?style=flat-square&logo=curseforge&label=downloads&color=F16436" alt="CurseForge downloads"></a>
 </p>
 
 </div>
@@ -23,7 +24,7 @@
 
 | File / Файл | Description / Описание | Link / Ссылка |
 |---|---|---|
-| `animatedhealthbar-fabric-1.4.0.jar` | Animated Health Bar mod for Minecraft `1.21.1` (Fabric) · Мод Animated Health Bar для Minecraft `1.21.1` (Fabric) | [Modrinth](https://modrinth.com/mod/animated-health-bar) |
+| `animatedhealthbar-fabric-1.4.2.jar` | Animated Health Bar mod for Minecraft `26.4 / 26.4.1` (Fabric) · Мод Animated Health Bar для Minecraft `26.4 / 26.4.1` (Fabric) | [Modrinth](https://modrinth.com/mod/animated-health-bar) · [CurseForge](https://www.curseforge.com/projects/1549696) |
 
 ---
 
